@@ -1,0 +1,1568 @@
+// Technoscope Windows Toolbox
+// by Kamil Özgen · Technoscope — MIT License
+// Windows'un ayar pencerelerini tek tıkla açar; onarım ve temizlik araçlarını sorarak çalıştırır.
+// Windows, .NET Framework 4.x, tek dosya, harici kütüphane yok
+// Komut satırı: --selftest [dosya]   ·   --ekran dosya.png tr|en|de acik|koyu [sekme]   ·   --onar <araç> tr|en|de (program kendisi kullanır)
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Technoscope Windows Toolbox")]
+[assembly: AssemblyProduct("Technoscope Windows Toolbox")]
+[assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
+[assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
+[assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+
+namespace Technoscope
+{
+    static class Dil
+    {
+        public static int K;
+        public static readonly string[] Kodlar = { "tr", "en", "de" };
+        public static readonly string[] Adlar = { "Türkçe", "English", "Deutsch" };
+        public static string T(string tr, string en, string de) { return K == 1 ? en : K == 2 ? de : tr; }
+        public static CultureInfo Kultur { get { return new CultureInfo(K == 1 ? "en-US" : K == 2 ? "de-DE" : "tr-TR"); } }
+
+        // Kayıtlı dil; yoksa Windows'un dili
+        public static void Yukle(string dosya)
+        {
+            string w = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            K = w == "tr" ? 0 : w == "de" ? 2 : 1;
+            try
+            {
+                if (File.Exists(dosya))
+                    foreach (var s in File.ReadAllLines(dosya, Encoding.UTF8))
+                        if (s.StartsWith("AYAR|dil|")) { int i = Array.IndexOf(Kodlar, s.Substring(9)); if (i >= 0) K = i; }
+            }
+            catch { }
+        }
+    }
+
+    // ================= Araçlar =================
+    class Yazi
+    {
+        public readonly string[] V;
+        public Yazi(string tr, string en, string de) { V = new[] { tr, en, de }; }
+        public override string ToString() { return V[Dil.K]; }
+    }
+
+    // Onarımın bir adımı: System32 içindeki program ve değişmez parametreleri
+    class Adim { public Yazi Ad; public string Dosya, Arg; }
+
+    class Arac
+    {
+        public string Id, Sekme, Komut; public int Simge; public Yazi Ad, Acik;
+        public Yazi Bilgi, Uyari;      // onarım araçlarında onay ve uyarı yazısı
+        public Adim[] Adimlar;         // dolu ise yönetici izniyle ayrı pencerede çalışır
+        public bool Kendi;             // kullanıcının eklediği komut
+    }
+
+    static class Araclar
+    {
+        public static readonly string[] Sekmeler = { "ses", "ag", "ekran", "sistem", "onarim" };
+        public static readonly List<Arac> Liste = new List<Arac>();
+
+        static Yazi Y(string tr, string en, string de) { return new Yazi(tr, en, de); }
+        static string sekme;
+        static void A(string id, string komut, int simge, Yazi ad, Yazi acik) { Liste.Add(new Arac { Id = id, Sekme = sekme, Komut = komut, Simge = simge, Ad = ad, Acik = acik }); }
+        static void O(string id, int simge, Yazi ad, Yazi acik, Yazi bilgi, Yazi uyari, params Adim[] adimlar)
+        { Liste.Add(new Arac { Id = id, Sekme = sekme, Simge = simge, Ad = ad, Acik = acik, Bilgi = bilgi, Uyari = uyari, Adimlar = adimlar.Length > 0 ? adimlar : null }); }
+        static Adim D(string dosya, string arg, Yazi ad) { return new Adim { Dosya = dosya, Arg = arg, Ad = ad }; }
+
+        static Araclar()
+        {
+            sekme = "ses";
+            A("hoparlor", "control mmsys.cpl,,0", 0xE7F5, Y("Hoparlörler", "Speakers", "Lautsprecher"), Y("Varsayılan ses çıkışını seçin", "Choose the default output", "Standardausgabe wählen"));
+            A("mikrofon", "control mmsys.cpl,,1", 0xE720, Y("Mikrofonlar", "Microphones", "Mikrofone"), Y("Varsayılan mikrofonu seçin", "Choose the default microphone", "Standardmikrofon wählen"));
+            A("winses", "control mmsys.cpl,,2", 0xEA8F, Y("Windows sesleri", "Windows sounds", "Windows-Klänge"), Y("Uyarı ve olay sesleri", "Alert and event sounds", "Warn- und Ereignistöne"));
+            A("iletisim", "control mmsys.cpl,,3", 0xE717, Y("İletişim", "Communications", "Kommunikation"), Y("Görüşmede sesi kısma ayarı", "Lower other sounds during calls", "Töne bei Anrufen absenken"));
+            A("karistirici", "sndvol", 0xE9E9, Y("Ses karıştırıcısı", "Volume mixer", "Lautstärkemixer"), Y("Program başına ses seviyesi", "Volume per program", "Lautstärke pro Programm"));
+            A("sesayar", "ms-settings:sound", 0xE767, Y("Ses ayarları", "Sound settings", "Sound-Einstellungen"), Y("Yeni Ayarlar ekranı", "The modern Settings page", "Die neue Einstellungsseite"));
+            A("uygulamases", "ms-settings:apps-volume", 0xE71D, Y("Uygulama sesleri", "App volume", "App-Lautstärke"), Y("Program başına ses ve cihaz", "Volume and device per app", "Lautstärke und Gerät pro App"));
+            A("mikizin", "ms-settings:privacy-microphone", 0xE72E, Y("Mikrofon izinleri", "Microphone access", "Mikrofonzugriff"), Y("Hangi programlar kullanabilir", "Which programs may use it", "Welche Programme dürfen"));
+            A("kameraizin", "ms-settings:privacy-webcam", 0xE722, Y("Kamera izinleri", "Camera access", "Kamerazugriff"), Y("Hangi programlar kullanabilir", "Which programs may use it", "Welche Programme dürfen"));
+
+            sekme = "ag";
+            A("agkart", "control ncpa.cpl", 0xE968, Y("Ağ bağdaştırıcıları", "Network adapters", "Netzwerkadapter"), Y("Ethernet, Wi-Fi, Dante", "Ethernet, Wi-Fi, Dante", "Ethernet, WLAN, Dante"));
+            A("duvar", "control firewall.cpl", 0xE83D, Y("Güvenlik duvarı", "Firewall", "Firewall"), Y("İzin verilen programlar", "Allowed programs", "Zugelassene Programme"));
+            A("bluetooth", "ms-settings:bluetooth", 0xE702, Y("Bluetooth", "Bluetooth", "Bluetooth"), Y("Kulaklık ve diğer cihazlar", "Headphones and other devices", "Kopfhörer und andere Geräte"));
+            A("aygit", "devmgmt.msc", 0xE772, Y("Aygıt Yöneticisi", "Device Manager", "Geräte-Manager"), Y("Donanım ve sürücüler", "Hardware and drivers", "Hardware und Treiber"));
+            A("fare", "control main.cpl", 0xE962, Y("Fare", "Mouse", "Maus"), Y("Hız, düğmeler, imleç", "Speed, buttons, pointer", "Tempo, Tasten, Zeiger"));
+            A("oyunkolu", "control joy.cpl", 0xE7FC, Y("Oyun kolları", "Game controllers", "Gamecontroller"), Y("Kol testi ve ayarı", "Test and calibrate", "Testen und kalibrieren"));
+
+            sekme = "ekran";
+            A("ekranayar", "ms-settings:display", 0xE7F4, Y("Ekran ayarları", "Display settings", "Anzeigeeinstellungen"), Y("Çözünürlük, yerleşim, ölçek", "Resolution, layout, scale", "Auflösung, Anordnung, Skalierung"));
+            A("guc", "control powercfg.cpl", 0xE7E8, Y("Güç planı", "Power plan", "Energiesparplan"), Y("Performans ve uyku", "Performance and sleep", "Leistung und Ruhezustand"));
+            A("saat", "control timedate.cpl", 0xE823, Y("Tarih ve saat", "Date and time", "Datum und Uhrzeit"), Y("Saat ve saat dilimi", "Clock and time zone", "Uhr und Zeitzone"));
+            A("bolge", "control intl.cpl", 0xE909, Y("Bölge biçimleri", "Region formats", "Regionsformate"), Y("Tarih, sayı, para biçimi", "Date, number, currency", "Datum, Zahl, Währung"));
+            A("klavye", "ms-settings:regionlanguage", 0xE765, Y("Dil ve klavye", "Language and keyboard", "Sprache und Tastatur"), Y("Dil sırası, klavyeler", "Language order, keyboards", "Sprachreihenfolge, Tastaturen"));
+
+            sekme = "sistem";
+            A("gorev", "taskmgr", 0xE9D9, Y("Görev Yöneticisi", "Task Manager", "Task-Manager"), Y("Çalışan programlar", "Running programs", "Laufende Programme"));
+            A("kaynak", "resmon", 0xE9D2, Y("Kaynak İzleyicisi", "Resource Monitor", "Ressourcenmonitor"), Y("İşlemci, disk, ağ kullanımı", "CPU, disk, network usage", "CPU-, Disk-, Netzlast"));
+            A("kaldir", "control appwiz.cpl", 0xE74D, Y("Program kaldır", "Uninstall programs", "Programme deinstallieren"), Y("Programlar ve Özellikler", "Programs and Features", "Programme und Features"));
+            A("sistemoz", "control sysdm.cpl", 0xE7F8, Y("Sistem özellikleri", "System properties", "Systemeigenschaften"), Y("Bilgisayar adı, gelişmiş", "Computer name, advanced", "Computername, erweitert"));
+            A("baslangic", "ms-settings:startupapps", 0xE768, Y("Açılışta başlayanlar", "Startup apps", "Autostart"), Y("Windows ile açılan programlar", "Apps that start with Windows", "Apps, die mit Windows starten"));
+            A("update", "ms-settings:windowsupdate", 0xE895, Y("Windows Update", "Windows Update", "Windows Update"), Y("Güncellemeler", "Updates", "Updates"));
+            A("hizmet", "services.msc", 0xE912, Y("Hizmetler", "Services", "Dienste"), Y("Arka plan hizmetleri", "Background services", "Hintergrunddienste"));
+            A("zamanlayici", "taskschd.msc", 0xE787, Y("Görev Zamanlayıcı", "Task Scheduler", "Aufgabenplanung"), Y("Zamanlanmış görevler", "Scheduled tasks", "Geplante Aufgaben"));
+            A("olay", "eventvwr.msc", 0xE7BA, Y("Olay Görüntüleyicisi", "Event Viewer", "Ereignisanzeige"), Y("Hata kayıtları", "Error logs", "Fehlerprotokolle"));
+            A("diskyon", "diskmgmt.msc", 0xEDA2, Y("Disk Yönetimi", "Disk Management", "Datenträgerverwaltung"), Y("Dikkat: disk silinebilir", "Careful: can erase disks", "Vorsicht: kann Disks löschen"));
+            A("bilgi", "msinfo32", 0xE946, Y("Sistem bilgisi", "System Information", "Systeminformationen"), Y("Donanım ve Windows özeti", "Hardware and Windows summary", "Hardware und Windows"));
+            A("dxdiag", "dxdiag", 0xE7F1, Y("DirectX tanılama", "DirectX diagnostics", "DirectX-Diagnose"), Y("Ekran kartı ve ses bilgisi", "Graphics and sound details", "Grafik- und Sounddetails"));
+
+            sekme = "onarim";
+            O("windows", 0xE90F, Y("Windows'u onar", "Repair Windows", "Windows reparieren"), Y("Önce bunu deneyin, 15-45 dk", "Try this first, 15-45 min", "Zuerst versuchen, 15-45 Min."),
+                Y("Windows'un bozulan sistem dosyalarını bulup onarır. Belgelerinize ve programlarınıza dokunmaz.\n\nİnternet gerekir ve 15-45 dakika sürebilir. Yüzde bir süre aynı yerde kalırsa normaldir, pencereyi kapatmayın.",
+                  "Finds and repairs damaged Windows system files. Your documents and programs are not touched.\n\nNeeds internet and can take 15-45 minutes. It is normal for the percentage to stay still for a while; do not close the window.",
+                  "Findet und repariert beschädigte Windows-Systemdateien. Ihre Dokumente und Programme bleiben unberührt.\n\nBenötigt Internet und kann 15-45 Minuten dauern. Es ist normal, dass die Prozentanzeige zeitweise stehen bleibt; das Fenster nicht schließen."), null,
+                D("dism.exe", "/Online /Cleanup-Image /RestoreHealth", Y("Onarım kaynağı düzeltiliyor", "Repairing the component store", "Komponentenspeicher wird repariert")),
+                D("sfc.exe", "/scannow", Y("Windows dosyaları taranıyor", "Scanning Windows files", "Windows-Dateien werden geprüft")));
+            O("sfc", 0xE9D5, Y("Dosya taraması", "File scan", "Dateiprüfung"), Y("sfc /scannow, 5-15 dk", "sfc /scannow, 5-15 min", "sfc /scannow, 5-15 Min."),
+                Y("Sadece Windows dosyalarını tarar, bozuk olanları onarır. 5-15 dakika sürer.", "Scans only the Windows files and repairs damaged ones. Takes 5-15 minutes.", "Prüft nur die Windows-Dateien und repariert beschädigte. Dauert 5-15 Minuten."), null,
+                D("sfc.exe", "/scannow", Y("Windows dosyaları taranıyor", "Scanning Windows files", "Windows-Dateien werden geprüft")));
+            O("disk", 0xEDA2, Y("Diski kontrol et", "Check the disk", "Datenträger prüfen"), Y("C: diskinde hata arar", "Looks for errors on C:", "Sucht Fehler auf C:"),
+                Y("C: diskinde dosya sistemi hatası arar. Bilgisayarı kullanmaya devam edebilirsiniz.", "Looks for file system errors on drive C:. You can keep using the computer.", "Sucht Dateisystemfehler auf Laufwerk C:. Sie können weiterarbeiten."),
+                Y("Disk okunup yazılacağı için kayıt ya da yayın sırasında başlatmayın.", "The disk will be busy: do not start it while recording or broadcasting.", "Der Datenträger wird belastet: nicht während Aufnahme oder Sendung starten."),
+                D("chkdsk.exe", "C: /scan", Y("C: diski kontrol ediliyor", "Checking drive C:", "Laufwerk C: wird geprüft")));
+            O("dns", 0xE774, Y("İnternet adreslerini yenile", "Refresh internet addresses", "Internetadressen erneuern"), Y("Bazı siteler açılmıyorsa", "If some sites do not open", "Wenn Seiten nicht laden"),
+                Y("Windows'un hatırladığı site adreslerini (DNS önbelleği) siler. Bağlantınız kesilmez, hemen biter.", "Clears the site addresses Windows remembers (DNS cache). Your connection stays up; finishes at once.", "Löscht die von Windows gemerkten Adressen (DNS-Cache). Die Verbindung bleibt bestehen; sofort fertig."), null,
+                D("ipconfig.exe", "/flushdns", Y("DNS önbelleği siliniyor", "Clearing the DNS cache", "DNS-Cache wird geleert")));
+            O("winsock", 0xE968, Y("Ağı sıfırla", "Reset the network", "Netzwerk zurücksetzen"), Y("Son çare, yeniden başlatma ister", "Last resort, needs a restart", "Letztes Mittel, Neustart nötig"),
+                Y("İnternet hiç çalışmıyorsa deneyin. Windows'un ağ bağlantı katmanını (Winsock) ilk haline döndürür. Bilgisayarı yeniden başlatınca geçerli olur.", "Try this if the internet does not work at all. Returns the Windows network layer (Winsock) to its original state. Takes effect after a restart.", "Wenn das Internet gar nicht funktioniert. Setzt die Windows-Netzwerkschicht (Winsock) zurück. Wirkt nach einem Neustart."),
+                Y("VPN, güvenlik ya da ağ programlarının yeniden kurulması gerekebilir. Son çare olarak kullanın.", "VPN, security or network programs may have to be reinstalled. Use it as a last resort.", "VPN-, Sicherheits- oder Netzwerkprogramme müssen evtl. neu installiert werden. Nur als letztes Mittel."),
+                D("netsh.exe", "winsock reset", Y("Winsock sıfırlanıyor", "Resetting Winsock", "Winsock wird zurückgesetzt")));
+            O("seshizmet", 0xE767, Y("Sesi yeniden başlat", "Restart the sound", "Ton neu starten"), Y("Ses kaybolduysa", "If the sound is gone", "Wenn der Ton weg ist"),
+                Y("Windows'un ses hizmetini kapatıp açar. Ses birkaç saniye kesilir.", "Stops and starts the Windows audio service. The sound is gone for a few seconds.", "Beendet und startet den Windows-Audiodienst. Der Ton ist einige Sekunden weg."),
+                Y("Yayın ya da kayıt sırasında kullanmayın. vMix, Voicemeeter, Dante ve DaVinci Resolve gibi programların sesi kesilir, yeniden başlatmanız gerekebilir.", "Do not use it while broadcasting or recording. Programs such as vMix, Voicemeeter, Dante and DaVinci Resolve lose their sound and may need a restart.", "Nicht während Sendung oder Aufnahme verwenden. Programme wie vMix, Voicemeeter, Dante und DaVinci Resolve verlieren den Ton und müssen evtl. neu gestartet werden."),
+                D(@"WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -Command \"try { Restart-Service -Name Audiosrv -Force -ErrorAction Stop } catch { Write-Host $_; exit 1 }\"", Y("Ses hizmeti yeniden başlatılıyor", "Restarting the audio service", "Audiodienst wird neu gestartet")));
+            O("masaustu", 0xE7F4, Y("Masaüstünü yenile", "Refresh the desktop", "Desktop neu laden"), Y("Görev çubuğu donduysa", "If the taskbar is frozen", "Wenn die Taskleiste hängt"),
+                Y("Görev çubuğunu ve masaüstünü yeniden başlatır. Ekran bir an boşalır, sonra geri gelir.", "Restarts the taskbar and the desktop. The screen goes empty for a moment and comes back.", "Startet Taskleiste und Desktop neu. Der Bildschirm ist kurz leer und kommt zurück."),
+                Y("Açık klasör pencereleri kapanır. Dosya kopyalıyorsanız önce bitmesini bekleyin.", "Open folder windows will close. If files are being copied, wait for that to finish.", "Offene Ordnerfenster werden geschlossen. Laufende Kopiervorgänge erst abwarten."));
+            O("gecici", 0xE74D, Y("Geçici dosyaları sil", "Delete temporary files", "Temporäre Dateien löschen"), Y("Önce boyutunu gösterir", "Shows the size first", "Zeigt zuerst die Größe"), Y("-", "-", "-"), null);
+            O("artik", 0xE895, Y("Güncelleme artıklarını sil", "Delete update leftovers", "Update-Reste löschen"), Y("Eski Windows Update dosyaları", "Old Windows Update files", "Alte Windows-Update-Dateien"),
+                Y("Windows güncellemelerinden kalan, yerine yenisi gelmiş eski sistem dosyalarını siler. 5-30 dakika sürebilir.", "Deletes old system files left behind by Windows updates and already replaced by newer ones. Can take 5-30 minutes.", "Löscht alte Systemdateien, die nach Windows-Updates übrig und bereits ersetzt sind. Kann 5-30 Minuten dauern."),
+                Y("Eski sürümü silinen güncellemeler sonradan kaldırılamayabilir.", "Updates whose old version is deleted may no longer be removable.", "Updates, deren alte Version gelöscht wurde, lassen sich evtl. nicht mehr deinstallieren."),
+                D("dism.exe", "/Online /Cleanup-Image /StartComponentCleanup", Y("Güncelleme artıkları siliniyor", "Deleting update leftovers", "Update-Reste werden gelöscht")));
+            A("cop", "explorer shell:RecycleBinFolder", 0xE7B8, Y("Geri Dönüşüm Kutusu", "Recycle Bin", "Papierkorb"), Y("Açar, boşaltmak size kalır", "Opens it, emptying is up to you", "Öffnet ihn, leeren Sie selbst"));
+        }
+
+        public static string SekmeAdi(string s)
+        {
+            switch (s)
+            {
+                case "fav": return Dil.T("★  Sık Kullanılan", "★  Favourites", "★  Favoriten");
+                case "ses": return Dil.T("Ses", "Sound", "Ton");
+                case "ag": return Dil.T("Ağ ve Cihazlar", "Network & Devices", "Netzwerk & Geräte");
+                case "ekran": return Dil.T("Ekran ve Dil", "Display & Language", "Anzeige & Sprache");
+                case "sistem": return Dil.T("Sistem", "System", "System");
+                case "onarim": return Dil.T("Onarım", "Repair", "Reparatur");
+                default: return Dil.T("Kendi Komutlarım", "My Commands", "Meine Befehle");
+            }
+        }
+    }
+
+    // ================= Açma =================
+    static class Calistir
+    {
+        public static void Ayir(string k, out string dosya, out string arg)
+        {
+            k = Environment.ExpandEnvironmentVariables(k.Trim()); arg = "";
+            if (k.StartsWith("\"")) { int q = k.IndexOf('"', 1); if (q > 0) { dosya = k.Substring(1, q - 1); arg = k.Substring(q + 1).Trim(); return; } }
+            if (File.Exists(k) || Directory.Exists(k)) { dosya = k; return; }
+            int b = k.IndexOf(' ');
+            dosya = b < 0 ? k : k.Substring(0, b);
+            if (b > 0) arg = k.Substring(b + 1).Trim();
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr ust, IntPtr sonra, string sinif, string baslik);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int k);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+
+        // Ses penceresi zaten açıksa Windows istenen sekmeye geçmez, eskisini öne getirir: sekmeyi burada biz değiştiririz.
+        public static bool SesSekmesi(string komut)
+        {
+            const string on = "control mmsys.cpl,,"; int sayfa;
+            if (!komut.StartsWith(on) || !int.TryParse(komut.Substring(on.Length), out sayfa)) return false;
+            foreach (var baslik in new[] { "Ses", "Sound" })
+            {
+                var h = IntPtr.Zero;
+                while ((h = FindWindowEx(IntPtr.Zero, h, "#32770", baslik)) != IntPtr.Zero)
+                {
+                    uint pid; GetWindowThreadProcessId(h, out pid);
+                    try { if (!Process.GetProcessById((int)pid).ProcessName.Equals("rundll32", StringComparison.OrdinalIgnoreCase)) continue; } catch { continue; }
+                    if (!PostMessage(h, 0x465 /* PSM_SETCURSEL */, (IntPtr)sayfa, IntPtr.Zero)) continue;
+                    if (IsIconic(h)) ShowWindow(h, 9);
+                    SetForegroundWindow(h);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static void Ac(string komut)
+        {
+            if (SesSekmesi(komut)) return;
+            string d, a; Ayir(komut, out d, out a);
+            Process.Start(new ProcessStartInfo(d, a) { UseShellExecute = true });
+        }
+    }
+
+    // ================= Onarım penceresi (--onar) =================
+    // Program kendini yönetici izniyle bu kipte açar. Yalnız yukarıdaki listede yazılı araçlar çalışır; dışarıdan komut alınmaz.
+    static class Onarim
+    {
+        [DllImport("kernel32.dll")] static extern bool AllocConsole();
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFile(string ad, uint erisim, uint paylasim, IntPtr g, uint ac, uint b, IntPtr s);
+        [DllImport("kernel32.dll")] static extern bool GetConsoleMode(IntPtr h, out uint m);
+        [DllImport("kernel32.dll")] static extern bool SetConsoleMode(IntPtr h, uint m);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool WriteConsole(IntPtr h, string s, int n, out int y, IntPtr r);
+        [DllImport("kernel32.dll")] static extern bool FlushConsoleInputBuffer(IntPtr h);
+        static IntPtr cikis, giris;
+
+        static void Yaz(string s) { int n; s = s.Replace("\n", "\r\n") + "\r\n"; WriteConsole(cikis, s, s.Length, out n, IntPtr.Zero); }
+
+        // Pencereye tıklayınca işlemin duraklamaması için "hızlı düzenleme" kapatılır
+        static void SecimiKapat() { uint m; if (GetConsoleMode(giris, out m)) SetConsoleMode(giris, (m & ~0x40u) | 0x80u); }
+
+        public static string Sonuc(bool hepsiTamam, int kod)
+        {
+            return hepsiTamam ? Dil.T("BİTTİ. Windows bir hata kodu bildirmedi; sonuç yukarıda yazıyor.", "DONE. Windows reported no error code; see the result above.", "FERTIG. Windows meldet keinen Fehlercode; Ergebnis siehe oben.")
+                : string.Format(Dil.T("BİTTİ, ama Windows bir sorun bildirdi (kod {0}). Ayrıntı yukarıda yazıyor.", "DONE, but Windows reported a problem (code {0}). See the details above.", "FERTIG, aber Windows meldet ein Problem (Code {0}). Einzelheiten siehe oben."), kod);
+        }
+
+        public static int Baslat(string[] a)
+        {
+            var arac = a.Length > 1 ? Araclar.Liste.FirstOrDefault(x => x.Id == a[1] && x.Adimlar != null) : null;
+            if (arac == null) return 2;
+            Dil.K = Math.Max(0, Array.IndexOf(Dil.Kodlar, a.Length > 2 ? a[2] : "tr"));
+            AllocConsole();
+            cikis = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            giris = CreateFile("CONIN$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            try { Console.Title = arac.Ad.ToString(); } catch { }
+            SecimiKapat();
+            Yaz(arac.Ad + "\n" + Dil.T("Yüzde bir süre aynı yerde kalabilir. Bitince burada BİTTİ yazacak; o zamana kadar pencereyi kapatmayın.",
+                                       "The percentage may stay still for a while. DONE will appear here at the end; keep the window open until then.",
+                                       "Die Prozentanzeige kann zeitweise stehen bleiben. Am Ende steht hier FERTIG; bis dahin das Fenster offen lassen."));
+            bool tamam = true; int son = 0;
+            for (int i = 0; i < arac.Adimlar.Length; i++)
+            {
+                var ad = arac.Adimlar[i];
+                Yaz("\n" + (arac.Adimlar.Length > 1 ? (i + 1) + "/" + arac.Adimlar.Length + "  " : "") + ad.Ad + "...");
+                try
+                {
+                    using (var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, ad.Dosya), ad.Arg) { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory }))
+                    {
+                        p.WaitForExit();
+                        if (p.ExitCode != 0 && p.ExitCode != 3010) { tamam = false; son = p.ExitCode; }
+                    }
+                }
+                catch (Exception ex) { tamam = false; son = ex.HResult; Yaz(ex.Message); }
+                SecimiKapat();
+            }
+            Yaz("\n------------------------------------------------\n" + Sonuc(tamam, son) + "\n" +
+                Dil.T("Kapatmak için bir tuşa basın.", "Press any key to close.", "Zum Schließen eine Taste drücken."));
+            FlushConsoleInputBuffer(giris);
+            try { Console.ReadKey(true); } catch { Thread.Sleep(Timeout.Infinite); }
+            return tamam ? 0 : 1;
+        }
+    }
+
+    // ================= Geçici dosyalar =================
+    // Sadece kullanıcının Temp klasörü, sadece son 24 saatte oluşmamış ve değişmemiş dosyalar.
+    // Bağlantı (junction/symlink) klasörlerine girilmez, kullanımda olan dosyalar atlanır.
+    class TemizlikSonuc { public long Bayt; public int Dosya, Atlanan; }
+
+    static class Temizlik
+    {
+        public static string Klasor { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"); } }
+        static bool Baglanti(FileSystemInfo f) { return (f.Attributes & FileAttributes.ReparsePoint) != 0; }
+        static bool Eski(FileSystemInfo f, DateTime sinir) { return f.LastWriteTimeUtc < sinir && f.CreationTimeUtc < sinir; }
+
+        public static TemizlikSonuc Tara(string kok, bool sil)
+        {
+            var r = new TemizlikSonuc(); var d = new DirectoryInfo(kok);
+            if (d.Exists && !Baglanti(d)) Gez(d, DateTime.UtcNow.AddHours(-24), sil, r);
+            return r;
+        }
+
+        static void Gez(DirectoryInfo d, DateTime sinir, bool sil, TemizlikSonuc r)
+        {
+            FileInfo[] dosyalar; DirectoryInfo[] klasorler;
+            try { dosyalar = d.GetFiles(); klasorler = d.GetDirectories(); } catch { return; }
+            foreach (var f in dosyalar)
+            {
+                try
+                {
+                    if (Baglanti(f) || !Eski(f, sinir)) continue;
+                    long n = f.Length;
+                    if (sil) f.Delete();
+                    r.Bayt += n; r.Dosya++;
+                }
+                catch { r.Atlanan++; }
+            }
+            foreach (var k in klasorler)
+            {
+                try
+                {
+                    if (Baglanti(k)) continue;
+                    bool eski = Eski(k, sinir);
+                    Gez(k, sinir, sil, r);
+                    if (sil && eski && !k.EnumerateFileSystemInfos().Any()) k.Delete();
+                }
+                catch { }
+            }
+        }
+
+        public static string Boyut(long b)
+        {
+            return b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", Dil.Kultur) + " GB" : (b / (double)(1L << 20)).ToString("0", Dil.Kultur) + " MB";
+        }
+    }
+
+    // Koyu / açık tema. İlk açılışta Windows'un temasına uyar, sonra seçim hatırlanır.
+    static class Tema
+    {
+        public static bool Koyu;
+
+        public static Color Zemin { get { return Koyu ? Color.FromArgb(28, 30, 34) : Color.FromArgb(244, 247, 251); } }
+        public static Color Yuzey { get { return Koyu ? Color.FromArgb(38, 41, 46) : Color.White; } }
+        public static Color Giris { get { return Koyu ? Color.FromArgb(22, 24, 28) : Color.White; } }
+        public static Color Dugme { get { return Koyu ? Color.FromArgb(54, 58, 66) : SystemColors.Control; } }
+        public static Color Kenar { get { return Koyu ? Color.FromArgb(78, 84, 94) : Color.FromArgb(200, 205, 212); } }
+        public static Color Metin { get { return Koyu ? Color.FromArgb(228, 232, 238) : Color.FromArgb(40, 50, 65); } }
+        public static Color Ikincil { get { return Koyu ? Color.FromArgb(160, 170, 185) : Color.FromArgb(60, 70, 85); } }
+        public static Color Yesil { get { return Koyu ? Color.FromArgb(95, 210, 135) : Color.FromArgb(20, 130, 70); } }
+        public static Color Kirmizi { get { return Koyu ? Color.FromArgb(255, 120, 120) : Color.FromArgb(200, 40, 40); } }
+        public static Color Turuncu { get { return Koyu ? Color.FromArgb(255, 180, 80) : Color.FromArgb(200, 110, 0); } }
+        public static Color Secili { get { return Koyu ? Color.FromArgb(30, 90, 160) : Color.FromArgb(220, 235, 252); } }
+        public static Color SeciliMetin { get { return Koyu ? Color.White : Color.FromArgb(10, 70, 150); } }
+        public static readonly Color Mavi = Color.FromArgb(30, 144, 255);
+        public static readonly Color Baslik = Color.FromArgb(8, 16, 32);
+        public static readonly Color IkincilAcik = Color.FromArgb(60, 70, 85);
+
+        // Kayıtlı tema; yoksa Windows'un "uygulama modu"
+        public static void Yukle(string dosya)
+        {
+            Koyu = false;
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    var v = k == null ? null : k.GetValue("AppsUseLightTheme");
+                    if (v is int) Koyu = (int)v == 0;
+                }
+            }
+            catch { }
+            try
+            {
+                if (File.Exists(dosya))
+                    foreach (var s in File.ReadAllLines(dosya, Encoding.UTF8))
+                        if (s.StartsWith("AYAR|tema|")) Koyu = s.Substring(10) == "koyu";
+            }
+            catch { }
+        }
+
+        public static string AyarSatiri() { return "AYAR|tema|" + (Koyu ? "koyu" : "acik"); }
+
+        // Başlıktaki ☾ / ☀ düğmesi
+        public static Button Dugmesi(Point konum, Action degisti)
+        {
+            var b = new Button
+            {
+                Text = Koyu ? "☀" : "☾", Location = konum, Size = new Size(30, 24), Tag = "sabit",
+                FlatStyle = FlatStyle.Flat, BackColor = Baslik, ForeColor = Color.White, Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI Symbol", 10f), TabStop = false
+            };
+            b.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
+            new ToolTip().SetToolTip(b, Koyu ? Dil.T("Açık tema", "Light theme", "Helles Design") : Dil.T("Koyu tema", "Dark theme", "Dunkles Design"));
+            b.Click += (o, e) => { Koyu = !Koyu; degisti(); };
+            return b;
+        }
+
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
+
+        static void TutamactaCalistir(Control c, Action<Control> is_)
+        {
+            if (c.IsHandleCreated) { try { is_(c); } catch { } }
+            else c.HandleCreated += (o, e) => { try { is_(c); } catch { } };
+        }
+
+        // Pencereyi ve içindeki her şeyi seçili temaya boya
+        public static void Uygula(Form f)
+        {
+            f.BackColor = Zemin; f.ForeColor = Metin;
+            if (Koyu)
+                TutamactaCalistir(f, c =>
+                {
+                    int v = 1;
+                    if (DwmSetWindowAttribute(c.Handle, 20, ref v, 4) != 0) DwmSetWindowAttribute(c.Handle, 19, ref v, 4);
+                });
+            foreach (Control c in f.Controls) Boya(c);
+        }
+
+        static void KoyuKaydirma(Control c)
+        {
+            if (Koyu) TutamactaCalistir(c, k => SetWindowTheme(k.Handle, "DarkMode_Explorer", null));
+        }
+
+        public static void Boya(Control c)
+        {
+            if ("baslik".Equals(c.Tag) || "sabit".Equals(c.Tag)) return;
+            if (c is Button)
+            {
+                var b = (Button)c;
+                if (Koyu) { b.FlatStyle = FlatStyle.Flat; b.BackColor = Dugme; b.ForeColor = Metin; b.FlatAppearance.BorderColor = Kenar; }
+            }
+            else if (c is TextBox)
+            {
+                c.BackColor = Giris; c.ForeColor = Metin;
+                if (Koyu) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;
+                KoyuKaydirma(c);
+            }
+            else if (c is ComboBox)
+            {
+                c.BackColor = Giris; c.ForeColor = Metin;
+                if (Koyu) ((ComboBox)c).FlatStyle = FlatStyle.Flat;
+            }
+            else if (c is ListBox) { c.BackColor = Giris; c.ForeColor = Metin; if (Koyu) ((ListBox)c).BorderStyle = BorderStyle.FixedSingle; KoyuKaydirma(c); }
+            else if (c is CheckBox || c is RadioButton) c.ForeColor = Metin;
+            else if (c is LinkLabel) { }
+            else if (c is Label)
+            {
+                if (!"renkli".Equals(c.Tag)) c.ForeColor = c.ForeColor.ToArgb() == IkincilAcik.ToArgb() ? Ikincil : Metin;
+            }
+            else if (c is NumericUpDown) { c.BackColor = Giris; c.ForeColor = Metin; if (Koyu) ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; }
+            else if (c is Panel) { c.BackColor = Yuzey; KoyuKaydirma(c); }
+            foreach (Control k in c.Controls) Boya(k);
+        }
+    }
+
+    // ================= Ayarlar (girilen değerler hatırlanır) =================
+    static class Ayar
+    {
+        static readonly Dictionary<string, string> d = new Dictionary<string, string>();
+        public static bool Kapali; // ekran görüntüsü / test: dosyaya dokunma
+
+        public static void Yukle(string dosya)
+        {
+            d.Clear();
+            if (Kapali) return;
+            try
+            {
+                if (File.Exists(dosya))
+                    foreach (var s in File.ReadAllLines(dosya, Encoding.UTF8))
+                    {
+                        var p = s.Split(new[] { '|' }, 3);
+                        if (p.Length == 3 && p[0] == "T") d[p[1]] = p[2].Replace('\t', '\n');
+                    }
+            }
+            catch { }
+        }
+
+        public static string Al(string k, string v) { string x; return k != null && d.TryGetValue(k, out x) ? x : v; }
+        public static int AlSayi(string k, int v) { int x; return int.TryParse(Al(k, ""), out x) ? x : v; }
+        public static void Koy(string k, string v) { if (k != null) d[k] = v ?? ""; }
+
+        public static void Kaydet(string dosya)
+        {
+            if (Kapali) return;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(dosya));
+                var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri() };
+                foreach (var kv in d) l.Add("T|" + kv.Key + "|" + kv.Value.Replace('\r', ' ').Replace('\n', '\t'));
+                File.WriteAllLines(dosya, l, Encoding.UTF8);
+            }
+            catch { }
+        }
+    }
+
+    // ================= Kılavuz =================
+    static class Kilavuz
+    {
+        public static string Md(string kod)
+        {
+            try
+            {
+                var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("kilavuz-" + kod + ".md");
+                if (s == null) return null;
+                using (var r = new StreamReader(s, Encoding.UTF8)) return r.ReadToEnd();
+            }
+            catch { return null; }
+        }
+
+        static string Esc(string s) { return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;"); }
+
+        static string Satir(string s)
+        {
+            s = Esc(s);
+            s = Regex.Replace(s, @"`([^`]+)`", "<code>$1</code>");
+            s = Regex.Replace(s, @"\*\*(.+?)\*\*", "<b>$1</b>");
+            s = Regex.Replace(s, @"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", "<i>$1</i>");
+            s = Regex.Replace(s, @"\[([^\]]+)\]\(([^)\s]+)\)", "<a href=\"$2\">$1</a>");
+            return s;
+        }
+
+        // Kılavuzda kullanılan kadar Markdown: başlık {#id}, paragraf, liste (iç içe), tablo, kod, alıntı
+        public static string Html(string md)
+        {
+            var sb = new StringBuilder();
+            var para = new List<string>(); string liste = null; List<string[]> tablo = null; bool kod = false;
+            Action kapat = () =>
+            {
+                if (para.Count > 0) { sb.Append("<p>").Append(string.Join(" ", para)).Append("</p>\n"); para.Clear(); }
+                if (liste != null) { sb.Append("</").Append(liste).Append(">\n"); liste = null; }
+                if (tablo != null)
+                {
+                    sb.Append("<table>");
+                    for (int i = 0; i < tablo.Count; i++)
+                    {
+                        sb.Append("<tr>");
+                        foreach (var c in tablo[i]) sb.Append(i == 0 ? "<th>" : "<td>").Append(Satir(c)).Append(i == 0 ? "</th>" : "</td>");
+                        sb.Append("</tr>");
+                    }
+                    sb.Append("</table>\n"); tablo = null;
+                }
+            };
+            foreach (var ham in (md ?? "").Replace("\r", "").Split('\n'))
+            {
+                if (kod) { if (ham.StartsWith("```")) { sb.Append("</pre>\n"); kod = false; } else sb.Append(Esc(ham)).Append("\n"); continue; }
+                if (ham.StartsWith("```")) { kapat(); sb.Append("<pre>"); kod = true; continue; }
+                string t = ham.Trim();
+                if (t == "") { kapat(); continue; }
+                var m = Regex.Match(t, @"^(#{1,3})\s+(.*?)(?:\s+\{#([\w-]+)\})?$");
+                if (m.Success)
+                {
+                    kapat(); int n = m.Groups[1].Length;
+                    sb.Append("<h").Append(n).Append(m.Groups[3].Success ? " id=\"" + m.Groups[3].Value + "\"" : "").Append(">").Append(Satir(m.Groups[2].Value)).Append("</h").Append(n).Append(">\n");
+                    continue;
+                }
+                if (t.StartsWith("|"))
+                {
+                    if (tablo == null) { kapat(); tablo = new List<string[]>(); }
+                    var h = t.Trim('|').Split('|').Select(x => x.Trim()).ToArray();
+                    if (!h.All(x => Regex.IsMatch(x, @"^:?-+:?$"))) tablo.Add(h);
+                    continue;
+                }
+                if (Regex.IsMatch(t, @"^!\[[^\]]*\]\([^)]+\)$")) { kapat(); continue; }
+                m = Regex.Match(t, @"^([-*]|\d+\.)\s+(.*)$");
+                if (m.Success)
+                {
+                    bool ic = ham.StartsWith("  ") && liste != null;
+                    string tur = char.IsDigit(m.Groups[1].Value[0]) ? "ol" : "ul";
+                    if (ic) { sb.Append("<li class=\"ic\">").Append(Satir(m.Groups[2].Value)).Append("</li>\n"); continue; }
+                    if (liste != tur) { kapat(); sb.Append("<").Append(tur).Append(">\n"); liste = tur; }
+                    sb.Append("<li>").Append(Satir(m.Groups[2].Value)).Append("</li>\n");
+                    continue;
+                }
+                if (t.StartsWith(">")) { kapat(); sb.Append("<blockquote>").Append(Satir(t.TrimStart('>').Trim())).Append("</blockquote>\n"); continue; }
+                if (liste != null || tablo != null) kapat();
+                para.Add(Satir(t));
+            }
+            kapat();
+            if (kod) sb.Append("</pre>\n");
+            return sb.ToString();
+        }
+
+        public static string Sayfa(string md, bool koyu)
+        {
+            string z = koyu ? "#1c1e22" : "#f4f7fb", y = koyu ? "#26292e" : "#ffffff", m = koyu ? "#e4e8ee" : "#283241", k = koyu ? "#4e545e" : "#c8cdd4", a = koyu ? "#9fd0ff" : "#1565c0", kz = koyu ? "#16181c" : "#eef2f7";
+            return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><style>" +
+                "body{margin:0;background:" + z + ";color:" + m + ";font:15px/1.55 'Segoe UI',sans-serif}" +
+                ".s{max-width:760px;margin:0 auto;padding:18px 26px 40px;background:" + y + ";min-height:100%}" +
+                "h1{font:600 24px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:6px 0 4px;color:#1e90ff}" +
+                "h2{font:600 19px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:28px 0 8px;padding-top:12px;border-top:1px solid " + k + "}" +
+                "h3{font:600 16px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:18px 0 6px}" +
+                "a{color:" + a + "}code{font:13px Consolas,monospace;background:" + kz + ";padding:1px 4px;border-radius:3px}" +
+                "pre{font:13px/1.45 Consolas,monospace;background:" + kz + ";border:1px solid " + k + ";padding:10px 12px;overflow:auto}" +
+                "table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid " + k + ";padding:6px 8px;text-align:left;vertical-align:top}th{background:" + kz + "}" +
+                "blockquote{margin:12px 0;padding:8px 12px;border-left:4px solid #1e90ff;background:" + kz + "}li{margin:3px 0}li.ic{margin-left:22px;list-style:circle}" +
+                "</style></head><body><div class=\"s\">" + Html(md) + "</div></body></html>";
+        }
+    }
+
+    class KilavuzForm : Form
+    {
+        static KilavuzForm acik;
+        readonly WebBrowser wb;
+        string bekleyen;
+
+        public static void Goster(string bolum)
+        {
+            if (acik == null || acik.IsDisposed) { acik = new KilavuzForm(); acik.Show(); }
+            else { if (acik.WindowState == FormWindowState.Minimized) acik.WindowState = FormWindowState.Normal; acik.Activate(); }
+            acik.Git(bolum);
+        }
+
+        KilavuzForm()
+        {
+            Text = Dil.T("Kılavuz", "Manual", "Handbuch") + " · " + AnaForm.Baslik;
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(860, Math.Min(820, Screen.PrimaryScreen.WorkingArea.Height - 40));
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            wb = new WebBrowser { Dock = DockStyle.Fill, IsWebBrowserContextMenuEnabled = false, AllowWebBrowserDrop = false, ScriptErrorsSuppressed = true };
+            wb.Navigating += (o, e) =>
+            {
+                string u = e.Url.ToString();
+                if (u.StartsWith("http") || u.StartsWith("mailto:")) { e.Cancel = true; AnaForm.Ac(u); }
+            };
+            wb.DocumentCompleted += (o, e) => { if (bekleyen != null) { Kaydir(bekleyen); bekleyen = null; } };
+            Controls.Add(wb);
+            Tema.Uygula(this);
+            string md = Kilavuz.Md(Dil.Kodlar[Dil.K]) ?? Kilavuz.Md("tr") ?? "# " + AnaForm.Baslik;
+            wb.DocumentText = Kilavuz.Sayfa(md, Tema.Koyu);
+        }
+
+        void Git(string b)
+        {
+            if (string.IsNullOrEmpty(b)) return;
+            if (wb.ReadyState == WebBrowserReadyState.Complete && wb.Document != null) Kaydir(b); else bekleyen = b;
+        }
+
+        void Kaydir(string b) { try { var el = wb.Document.GetElementById(b); if (el != null) el.ScrollIntoView(true); } catch { } }
+    }
+
+    // ================= Güncelleme (soran) =================
+    // Açılışta GitHub'daki son sürüme bir kez bakar. Yeni sürüm varsa başlıkta sarı bir bağlantı gösterir.
+    // Asla kendiliğinden kurmaz: kullanıcı "Güncelle"ye basıp onaylarsa zip'i indirir, yeni exe'yi aynı klasöre koyar,
+    // yeni programı açar ve eski exe'yi sildirir. Ayarlar (%APPDATA%) olduğu gibi kalır.
+    static class Guncelleme
+    {
+        const string Repo = "Technoscope-Tv/windows-toolbox";
+        static readonly object kilit = new object();
+        static bool soruldu, indiriliyor;
+        static string yeniSurum, zipAdres, sayfaAdres;
+        static Action bulundu;
+
+        static bool TestModu()
+        {
+            foreach (var a in Environment.GetCommandLineArgs()) if (a == "--selftest" || a == "--ekran" || a == "--onar") return true;
+            return false;
+        }
+
+        // Yeni sürüm açılınca eskisini siler (eski program kapanana kadar birkaç saniye dener)
+        public static void EskiyiSil()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "--eskisini-sil");
+            if (i < 0 || i + 1 >= args.Length) return;
+            string eski = args[i + 1];
+            if (string.Equals(Path.GetFullPath(eski), Path.GetFullPath(Application.ExecutablePath), StringComparison.OrdinalIgnoreCase)) return;
+            new Thread(() =>
+            {
+                for (int k = 0; k < 60; k++)
+                {
+                    try { if (!File.Exists(eski)) return; File.Delete(eski); return; }
+                    catch { Thread.Sleep(500); }
+                }
+            }) { IsBackground = true }.Start();
+        }
+
+        // Başlıktaki "by Kamil Özgen · Technoscope" yazısının yerine bağlantıyı koyar
+        public static void Bagla(Form f, Label by, Func<bool> mesgul, string baslik, string mesgulYazi)
+        {
+            if (TestModu() || by.Parent == null) return;
+            var lnk = new LinkLabel
+            {
+                AutoSize = true, Location = by.Location, BackColor = by.BackColor, Font = new Font(by.Font, FontStyle.Bold),
+                LinkColor = Color.FromArgb(255, 204, 51), ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Visible = false
+            };
+            by.Parent.Controls.Add(lnk);
+            lnk.BringToFront();
+            Action goster = () =>
+            {
+                if (lnk.IsDisposed || yeniSurum == null) return;
+                lnk.Text = string.Format(Dil.T("Yeni sürüm v{0} hazır · Güncelle", "New version v{0} available · Update", "Neue Version v{0} verfügbar · Aktualisieren"), yeniSurum);
+                lnk.Visible = true;
+                by.Visible = false;
+            };
+            lnk.LinkClicked += (o, e) => Tikla(f, lnk, mesgul, baslik, mesgulYazi);
+            if (yeniSurum != null) { goster(); return; }
+            Action bul = () =>
+            {
+                try
+                {
+                    if (f.IsDisposed) return;
+                    if (f.IsHandleCreated) f.BeginInvoke(goster);
+                    else f.HandleCreated += (o, e) => f.BeginInvoke(goster);
+                }
+                catch { }
+            };
+            lock (kilit) bulundu += bul;
+            f.FormClosed += (o, e) => { lock (kilit) bulundu -= bul; };
+            if (soruldu) return;
+            soruldu = true;
+            new Thread(Sor) { IsBackground = true }.Start();
+        }
+
+        static HttpWebRequest Istek(string adres, int sure)
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+            var r = (HttpWebRequest)WebRequest.Create(adres);
+            r.UserAgent = "Technoscope-Windows-Toolbox";
+            r.Timeout = sure;
+            r.ReadWriteTimeout = sure;
+            return r;
+        }
+
+        static void Sor()
+        {
+            try
+            {
+                var r = Istek("https://api.github.com/repos/" + Repo + "/releases/latest", 8000);
+                r.Accept = "application/vnd.github+json";
+                string j;
+                using (var y = r.GetResponse())
+                using (var s = new StreamReader(y.GetResponseStream(), Encoding.UTF8)) j = s.ReadToEnd();
+                var m = Regex.Match(j, "\"tag_name\"\\s*:\\s*\"v?(\\d+)\\.(\\d+)");
+                if (!m.Success) return;
+                int maj = int.Parse(m.Groups[1].Value), min = int.Parse(m.Groups[2].Value);
+                var bu = Assembly.GetExecutingAssembly().GetName().Version;
+                if (maj < bu.Major || (maj == bu.Major && min <= bu.Minor)) return;
+                var z = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.zip)\"");
+                var h = Regex.Match(j, "\"html_url\"\\s*:\\s*\"([^\"]+/releases/tag/[^\"]+)\"");
+                zipAdres = z.Success ? z.Groups[1].Value : null;
+                sayfaAdres = h.Success ? h.Groups[1].Value : "https://github.com/" + Repo + "/releases/latest";
+                yeniSurum = maj + "." + min;
+                Action a;
+                lock (kilit) a = bulundu;
+                if (a != null) a();
+            }
+            catch { } // İnternet yoksa sessizce geç
+        }
+
+        static void SayfayiAc()
+        {
+            try { Process.Start(new ProcessStartInfo(sayfaAdres ?? "https://github.com/" + Repo + "/releases/latest") { UseShellExecute = true }); } catch { }
+        }
+
+        static bool Yazilabilir(string klasor)
+        {
+            try
+            {
+                string t = Path.Combine(klasor, ".technoscope-yazma-testi");
+                File.WriteAllText(t, "x");
+                File.Delete(t);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        static void Tikla(Form f, LinkLabel lnk, Func<bool> mesgul, string baslik, string mesgulYazi)
+        {
+            if (indiriliyor) return;
+            if (mesgul != null && mesgul()) { MessageBox.Show(f, mesgulYazi, baslik, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            string exe = Application.ExecutablePath, klasor = Path.GetDirectoryName(exe);
+            if (zipAdres == null || !Yazilabilir(klasor))
+            {
+                MessageBox.Show(f, Dil.T("Program bu klasöre yeni sürümü yazamıyor. Sürüm sayfası tarayıcıda açılacak; yeni zip dosyasını oradan indirin.",
+                                         "The program cannot write the new version to this folder. The release page will open in your browser; download the new zip there.",
+                                         "Das Programm kann die neue Version nicht in diesen Ordner schreiben. Die Release-Seite wird im Browser geöffnet; dort die neue Zip-Datei herunterladen."),
+                    baslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                SayfayiAc();
+                return;
+            }
+            if (MessageBox.Show(f, string.Format(Dil.T("{0} v{1} indirilip bu klasöre konsun mu?\n\nProgram kapanır, yeni sürüm açılır ve eski exe silinir. Ayarlarınız korunur.",
+                                                       "Download {0} v{1} into this folder?\n\nThe program closes, the new version opens and the old exe is deleted. Your settings are kept.",
+                                                       "{0} v{1} herunterladen und in diesen Ordner legen?\n\nDas Programm schließt sich, die neue Version startet und die alte exe wird gelöscht. Ihre Einstellungen bleiben erhalten."), baslik, yeniSurum),
+                    baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            indiriliyor = true;
+            string eskiYazi = lnk.Text;
+            lnk.Text = Dil.T("Yeni sürüm indiriliyor…", "Downloading new version…", "Neue Version wird geladen…");
+            lnk.Enabled = false;
+            new Thread(() =>
+            {
+                string yeniExe = null, hata = null;
+                try
+                {
+                    var ms = new MemoryStream();
+                    using (var y = Istek(zipAdres, 30000).GetResponse())
+                    using (var s = y.GetResponseStream()) s.CopyTo(ms);
+                    ms.Position = 0;
+                    using (var zip = new ZipArchive(ms, ZipArchiveMode.Read))
+                    {
+                        var g = zip.Entries.FirstOrDefault(e => e.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+                        if (g == null) throw new Exception(Dil.T("Zip dosyasında program bulunamadı.", "No program found in the zip file.", "Kein Programm in der Zip-Datei gefunden."));
+                        string hedef = Path.Combine(klasor, g.Name);
+                        if (string.Equals(hedef, exe, StringComparison.OrdinalIgnoreCase))
+                            hedef = Path.Combine(klasor, Path.GetFileNameWithoutExtension(g.Name) + "_yeni.exe");
+                        string gecici = hedef + ".indiriliyor";
+                        using (var es = g.Open())
+                        using (var fs = File.Create(gecici)) es.CopyTo(fs);
+                        if (File.Exists(hedef)) File.Delete(hedef);
+                        File.Move(gecici, hedef);
+                        yeniExe = hedef;
+                    }
+                }
+                catch (Exception ex) { hata = ex.Message; }
+                try { f.BeginInvoke((Action)(() => Bitti(f, lnk, eskiYazi, yeniExe, hata, exe, mesgul, baslik, mesgulYazi))); } catch { }
+            }) { IsBackground = true }.Start();
+        }
+
+        static void Bitti(Form f, LinkLabel lnk, string eskiYazi, string yeniExe, string hata, string exe, Func<bool> mesgul, string baslik, string mesgulYazi)
+        {
+            indiriliyor = false;
+            if (!lnk.IsDisposed) { lnk.Text = eskiYazi; lnk.Enabled = true; }
+            if (yeniExe == null)
+            {
+                if (MessageBox.Show(f, Dil.T("Yeni sürüm indirilemedi:\n", "The new version could not be downloaded:\n", "Die neue Version konnte nicht geladen werden:\n") + hata +
+                        Dil.T("\n\nSürüm sayfası tarayıcıda açılsın mı?", "\n\nOpen the release page in the browser?", "\n\nRelease-Seite im Browser öffnen?"),
+                        baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) SayfayiAc();
+                return;
+            }
+            if (mesgul != null && mesgul())
+            {
+                MessageBox.Show(f, mesgulYazi + "\n\n" + Dil.T("Yeni sürüm indirildi: ", "The new version was downloaded: ", "Die neue Version wurde geladen: ") + yeniExe,
+                    baslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try { Process.Start(new ProcessStartInfo(yeniExe, "--eskisini-sil \"" + exe + "\"") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(yeniExe) }); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(f, Dil.T("Yeni sürüm açılamadı:\n", "The new version could not be started:\n", "Die neue Version konnte nicht gestartet werden:\n") + ex.Message + "\n\n" + yeniExe,
+                    baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            Application.Exit();
+        }
+    }
+
+    static class Program
+    {
+        public static bool Yeniden;
+        public static Point? SonKonum;
+        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            if (args.Length > 0 && args[0] == "--onar") return Onarim.Baslat(args);
+            if (args.Length > 0 && args[0] == "--selftest") return KendiniSina(args.Length > 1 ? args[1] : "selftest.txt");
+            if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
+            Dil.Yukle(AnaForm.AyarDosyasi);
+            try { if (Environment.OSVersion.Version.Major >= 6) SetProcessDPIAware(); } catch { }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Tema.Yukle(AnaForm.AyarDosyasi);
+            Ayar.Yukle(AnaForm.AyarDosyasi);
+            Guncelleme.EskiyiSil();
+            do { Yeniden = false; Application.Run(new AnaForm()); } while (Yeniden);
+            return 0;
+        }
+
+        // Derleme sırasında çalışan otomatik test. Hiçbir aracı çalıştırmaz, gerçek Temp klasörünü temizlemez.
+        static int KendiniSina(string dosya)
+        {
+            var sb = new StringBuilder(); bool ok = true;
+            Action<bool, string> k = (sart, ad) => { sb.AppendLine((sart ? "OK   " : "HATA ") + ad); if (!sart) ok = false; };
+            try
+            {
+                Ayar.Kapali = true;
+                var l = Araclar.Liste;
+                k(l.Select(x => x.Id).Distinct().Count() == l.Count, "araç kimlikleri tek (" + l.Count + " araç)");
+                k(l.All(x => Araclar.Sekmeler.Contains(x.Sekme)), "her aracın sekmesi var");
+                Func<Arac, IEnumerable<Yazi>> yazilar = x => new[] { x.Ad, x.Acik, x.Bilgi, x.Uyari }.Concat((x.Adimlar ?? new Adim[0]).Select(y => y.Ad)).Where(y => y != null);
+                k(l.SelectMany(yazilar).All(y => y.V.Length == 3 && y.V.All(z => !string.IsNullOrWhiteSpace(z))), "yazılar üç dilde dolu");
+                k(l.All(x => x.Komut != null || x.Bilgi != null), "her aracın işi var");
+                var eksik = l.Where(x => x.Adimlar != null).SelectMany(x => x.Adimlar).Where(x => !File.Exists(Path.Combine(Environment.SystemDirectory, x.Dosya))).Select(x => x.Dosya).ToList();
+                k(eksik.Count == 0, "onarım programları yerinde " + string.Join(",", eksik));
+                k(!l.Any(x => ((x.Komut ?? "") + string.Join(" ", (x.Adimlar ?? new Adim[0]).Select(y => y.Dosya + y.Arg))).ToLowerInvariant().Contains("cleanmgr")), "cleanmgr kullanılmıyor (İndirilenler'e dokunabilir)");
+                k(Onarim.Baslat(new[] { "--onar", "yok", "tr" }) == 2 && Onarim.Baslat(new[] { "--onar", "gorev", "tr" }) == 2, "--onar listede olmayanı reddeder");
+
+                string d, a;
+                Calistir.Ayir("control mmsys.cpl,,1", out d, out a); k(d == "control" && a == "mmsys.cpl,,1", "komut ayırma");
+                Calistir.Ayir("\"C:\\Program Files\\x y\\a.exe\" -b c", out d, out a); k(d == @"C:\Program Files\x y\a.exe" && a == "-b c", "komut ayırma (tırnaklı)");
+                Calistir.Ayir("%SystemRoot%", out d, out a); k(Directory.Exists(d) && a == "", "komut ayırma (değişken)");
+
+                // Temizlik: sahte klasörde
+                string kok = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N"));
+                string eskiK = Path.Combine(kok, "eski"), yeniK = Path.Combine(kok, "yeni");
+                Directory.CreateDirectory(eskiK); Directory.CreateDirectory(yeniK);
+                try
+                {
+                    string e1 = Path.Combine(kok, "e1.tmp"), e2 = Path.Combine(eskiK, "e2.tmp"), kilitli = Path.Combine(kok, "kilitli.tmp"), y1 = Path.Combine(yeniK, "y1.tmp"), kopya = Path.Combine(kok, "kopya.tmp");
+                    foreach (var f in new[] { e1, e2, kilitli, y1, kopya }) File.WriteAllText(f, "deneme");
+                    var t = DateTime.UtcNow.AddDays(-3);
+                    foreach (var f in new[] { e1, e2, kilitli }) { File.SetCreationTimeUtc(f, t); File.SetLastWriteTimeUtc(f, t); }
+                    File.SetLastWriteTimeUtc(kopya, t); // yeni kopyalanmış ama eski tarihli dosya
+                    Directory.SetCreationTimeUtc(eskiK, t); Directory.SetLastWriteTimeUtc(eskiK, t);
+                    var s1 = Temizlik.Tara(kok, false);
+                    k(s1.Dosya == 3 && File.Exists(e1), "temizlik: ölçüm silmez");
+                    using (new FileStream(kilitli, FileMode.Open, FileAccess.Read, FileShare.None))
+                    {
+                        var s2 = Temizlik.Tara(kok, true);
+                        k(s2.Dosya == 2 && s2.Atlanan == 1 && !File.Exists(e1) && !File.Exists(e2) && !Directory.Exists(eskiK), "temizlik: eskiler silinir, kullanılan atlanır");
+                    }
+                    k(File.Exists(kilitli) && File.Exists(y1) && File.Exists(kopya), "temizlik: yeni dosyalar kalır");
+                }
+                finally { try { Directory.Delete(kok, true); } catch { } }
+
+                // Kendi komutları
+                AnaForm.KomutEkle("Deneme | 1", "notepad");
+                var ks = AnaForm.KendiKomutlar();
+                k(ks.Count == 1 && ks[0].Ad.ToString() == "Deneme | 1" && ks[0].Komut == "notepad", "kendi komutları saklanıyor");
+
+                foreach (var kod in Dil.Kodlar)
+                {
+                    var kmd = Kilavuz.Md(kod);
+                    var html = kmd == null ? "" : Kilavuz.Html(kmd);
+                    var yok = new[] { "baslangic", "kurulum", "fav", "ses", "ag", "ekran", "sistem", "onarim", "kendi", "ayarlar", "guncelleme" }.Where(x => !html.Contains("id=\"" + x + "\"")).ToList();
+                    k(kmd != null && yok.Count == 0, "Kılavuz gömülü (" + kod + ") " + string.Join(",", yok));
+                }
+
+                // Arayüz: her sekme üç dilde ve iki temada kuruluyor, kart yazıları sığıyor
+                var tasan = new List<string>();
+                for (int dil = 0; dil < 3; dil++)
+                    for (int t = 0; t < 2; t++)
+                    {
+                        Dil.K = dil; Tema.Koyu = t == 1;
+                        using (var form = new AnaForm())
+                            foreach (var s in AnaForm.TumSekmeler)
+                            {
+                                string hata = form.SekmeDene(s);
+                                if (hata != null) k(false, "Sekme " + s + " (" + Dil.Kodlar[dil] + "): " + hata);
+                            }
+                        if (t == 0) tasan.AddRange(l.Where(x => !Kart.Sigar(x)).Select(x => Dil.Kodlar[dil] + ":" + x.Id));
+                    }
+                k(true, "Sekmeler kuruluyor");
+                k(tasan.Count == 0, "Kart yazıları sığıyor " + string.Join(", ", tasan));
+            }
+            catch (Exception ex) { k(false, "İstisna: " + ex); }
+            sb.AppendLine(ok ? "SONUC: BASARILI" : "SONUC: BASARISIZ");
+            try { File.WriteAllText(dosya, sb.ToString(), Encoding.UTF8); } catch { }
+            return ok ? 0 : 1;
+        }
+
+        // Web sitesi için ekran görüntüsü:  --ekran dosya.png tr|en|de acik|koyu [sekme] [onay penceresi gösterilecek araç]
+        static int EkranGoruntusu(string[] a)
+        {
+            try
+            {
+                Dil.K = Math.Max(0, Array.IndexOf(Dil.Kodlar, a.Length > 2 ? a[2] : "tr"));
+                Tema.Koyu = a.Length > 3 && a[3] == "koyu";
+                Ayar.Kapali = true;
+                Ayar.Koy("son", a.Length > 4 ? a[4] : "onarim");
+                Ayar.Koy("fav", "mikrofon\nhoparlor\nagkart\naygit\nwindows");
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var f = a.Length > 5 ? (Form)new Onay(Araclar.Liste.First(x => x.Id == a[5])) : new AnaForm())
+                {
+                    f.StartPosition = FormStartPosition.Manual; f.Location = new Point(0, 0); f.ShowInTaskbar = false;
+                    f.Show();
+                    for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(20); }
+                    f.ActiveControl = null; f.Refresh(); Application.DoEvents();
+                    using (var tum = new Bitmap(f.Width, f.Height))
+                    {
+                        f.DrawToBitmap(tum, new Rectangle(Point.Empty, f.Size));
+                        var ic = f.PointToScreen(Point.Empty);
+                        using (var b = tum.Clone(new Rectangle(new Point(ic.X - f.Left, ic.Y - f.Top), f.ClientSize), tum.PixelFormat))
+                            b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                    f.Close();
+                }
+                return 0;
+            }
+            catch (Exception ex) { Console.WriteLine(ex); return 1; }
+        }
+    }
+
+    // ================= Kart ve küçük düğme =================
+    class MiniDugme : Button
+    {
+        public string Simge; public bool Dolu; bool uzerinde;
+        public MiniDugme()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            Size = new Size(26, 26); Cursor = Cursors.Hand; Tag = "sabit";
+        }
+        protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { uzerinde = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var kart = Parent as Kart;
+            e.Graphics.Clear(kart != null ? kart.Zemin : Tema.Yuzey);
+            var renk = uzerinde || Dolu ? (Tema.Koyu ? Color.FromArgb(255, 196, 77) : Color.FromArgb(196, 120, 0)) : Tema.Ikincil;
+            using (var f = new Font(Kart.SimgeYazisi, 10.5f))
+                TextRenderer.DrawText(e.Graphics, Simge, f, ClientRectangle, renk, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (Focused && ShowFocusCues) using (var p = new Pen(Tema.Mavi)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+        }
+    }
+
+    class Kart : Button
+    {
+        public const int G = 336, Yk = 70;
+        static string simgeYazisi;
+        public static string SimgeYazisi
+        {
+            get
+            {
+                if (simgeYazisi == null)
+                    using (var f = new Font("Segoe Fluent Icons", 10f)) simgeYazisi = f.Name == "Segoe Fluent Icons" ? f.Name : "Segoe MDL2 Assets";
+                return simgeYazisi;
+            }
+        }
+        static Font AdYazisi { get { return new Font("Segoe UI Semibold", 10.5f); } }
+        static Font AcikYazisi { get { return new Font("Segoe UI", 9f); } }
+
+        readonly int simge; readonly string ad, acik; bool uzerinde, basili;
+        public Kart(int simge, string ad, string acik)
+        {
+            this.simge = simge; this.ad = ad; this.acik = acik;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Size = new Size(G, Yk); Cursor = Cursors.Hand; Tag = "sabit";
+            Text = ad; AccessibleName = ad; AccessibleDescription = acik;
+        }
+
+        public static bool Sigar(Arac a)
+        {
+            using (var b = new Bitmap(1, 1))
+            using (var g = Graphics.FromImage(b))
+            using (Font f1 = AdYazisi, f2 = AcikYazisi)
+            {
+                double k = g.DpiX / 96.0;
+                return TextRenderer.MeasureText(g, a.Ad.ToString(), f1, Size.Empty, TextFormatFlags.NoPadding).Width / k <= G - 58 - 34
+                    && TextRenderer.MeasureText(g, a.Acik.ToString(), f2, Size.Empty, TextFormatFlags.NoPadding).Width / k <= G - 58 - 10;
+            }
+        }
+
+        public Color Zemin
+        {
+            get
+            {
+                if (Tema.Koyu) return basili ? Color.FromArgb(30, 90, 160) : uzerinde ? Color.FromArgb(62, 67, 76) : Color.FromArgb(50, 54, 61);
+                return basili ? Color.FromArgb(205, 226, 250) : uzerinde ? Color.FromArgb(228, 238, 250) : Color.FromArgb(242, 246, 251);
+            }
+        }
+        protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(true); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { uzerinde = ClientRectangle.Contains(PointToClient(MousePosition)); Invalidate(true); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { basili = true; Invalidate(true); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { basili = false; Invalidate(true); base.OnMouseUp(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; float k = Height / (float)Yk;
+            g.Clear(Tema.Yuzey);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var yol = AnaForm.Yuvarlak(new Rectangle(0, 0, Width - 1, Height - 1), (int)(7 * k)))
+            {
+                using (var f = new SolidBrush(Zemin)) g.FillPath(f, yol);
+                bool odak = Focused && ShowFocusCues;
+                using (var p = new Pen(odak ? Tema.Mavi : Tema.Koyu ? Zemin : Color.FromArgb(214, 224, 236), odak ? 2f : 1f)) g.DrawPath(p, yol);
+            }
+            Func<float, int> o = x => (int)Math.Round(x * k);
+            const TextFormatFlags b = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+            using (var f = new Font(SimgeYazisi, 17f))
+                TextRenderer.DrawText(g, char.ConvertFromUtf32(simge), f, new Rectangle(o(12), 0, o(38), Height), Tema.Koyu ? Color.FromArgb(105, 180, 255) : Color.FromArgb(20, 110, 205), TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            using (var f = AdYazisi) TextRenderer.DrawText(g, ad, f, new Rectangle(o(58), o(13), Width - o(58 + 34), o(24)), Tema.Metin, b);
+            using (var f = AcikYazisi) TextRenderer.DrawText(g, acik, f, new Rectangle(o(58), o(37), Width - o(58 + 10), o(20)), Tema.Ikincil, b);
+        }
+    }
+
+    // ================= Onay penceresi =================
+    // "Vazgeç" seçili gelir: yanlışlıkla Enter'a basmak işlemi başlatmaz.
+    class Onay : Form
+    {
+        public Onay(Arac a) : this(a.Ad.ToString(), a.Bilgi.ToString(), a.Uyari == null ? null : a.Uyari.ToString(), a.Adimlar != null, Dil.T("Başlat", "Start", "Starten")) { }
+
+        public Onay(string baslik, string bilgi, string uyari, bool yonetici, string evet)
+        {
+            Text = baslik; Font = new Font("Segoe UI", 10f);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
+            AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
+            float k; using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
+            int y = 18;
+            Action<string, Font, Color?, int> ekle = (yazi, font, renk, bosluk) =>
+            {
+                int h = (int)Math.Ceiling(TextRenderer.MeasureText(yazi, font, new Size((int)(430 * k), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height / k) + 6;
+                var l = new Label { Text = yazi, Font = font, Location = new Point(20, y), Size = new Size(440, h), UseMnemonic = false };
+                if (renk.HasValue) { l.ForeColor = renk.Value; l.Tag = "renkli"; }
+                Controls.Add(l); y += h + bosluk;
+            };
+            ekle(baslik, new Font("Segoe UI Semibold", 13f), null, 6);
+            ekle(bilgi, Font, null, 8);
+            if (!string.IsNullOrEmpty(uyari)) ekle(Dil.T("Dikkat: ", "Caution: ", "Achtung: ") + uyari, Font, Tema.Koyu ? Tema.Turuncu : Color.FromArgb(165, 85, 0), 8);
+            if (yonetici) ekle(Dil.T("Windows yönetici izni soracak. Onarım ayrı bir pencerede çalışır.", "Windows will ask for administrator permission. The repair runs in its own window.", "Windows fragt nach Administratorrechten. Die Reparatur läuft in einem eigenen Fenster."), new Font("Segoe UI", 9f), Tema.Ikincil, 6);
+            y += 8;
+            var vazgec = new Button { Text = evet == null ? Dil.T("Tamam", "OK", "OK") : Dil.T("Vazgeç", "Cancel", "Abbrechen"), Size = new Size(110, 32), Location = new Point(350, y), DialogResult = DialogResult.Cancel, TabIndex = 0 };
+            Controls.Add(vazgec);
+            if (evet != null)
+            {
+                var b = new Button { Text = evet, Size = new Size(110, 32), Location = new Point(232, y), DialogResult = DialogResult.OK, Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(23, 105, 194), ForeColor = Color.White, TabIndex = 1 };
+                b.FlatAppearance.BorderSize = 0;
+                Controls.Add(b);
+            }
+            AcceptButton = vazgec; CancelButton = vazgec;
+            ClientSize = new Size(480, y + 50);
+            ActiveControl = vazgec;
+            Tema.Uygula(this);
+        }
+    }
+
+    class KomutForm : Form
+    {
+        public string Ad, Komut;
+        public KomutForm()
+        {
+            Text = Dil.T("Komut ekle", "Add command", "Befehl hinzufügen"); Font = new Font("Segoe UI", 10f);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
+            AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f); ClientSize = new Size(480, 216);
+            var tAd = new TextBox { Location = new Point(20, 40), Width = 440, TabIndex = 0, AccessibleName = Dil.T("Ad", "Name", "Name") };
+            var tKomut = new TextBox { Location = new Point(20, 104), Width = 440, TabIndex = 1, AccessibleName = Dil.T("Komut", "Command", "Befehl") };
+            Controls.Add(new Label { Text = Dil.T("Ad", "Name", "Name"), Location = new Point(18, 16), AutoSize = true });
+            Controls.Add(tAd);
+            Controls.Add(new Label { Text = Dil.T("Komut (Win + R'ye yazdığınız gibi)", "Command (as you would type it in Win + R)", "Befehl (wie bei Win + R)"), Location = new Point(18, 80), AutoSize = true });
+            Controls.Add(tKomut);
+            var hata = new Label { Location = new Point(18, 136), Size = new Size(440, 22), ForeColor = Tema.Kirmizi, Tag = "renkli" };
+            Controls.Add(hata);
+            var ekle = new Button { Text = Dil.T("Ekle", "Add", "Hinzufügen"), Size = new Size(110, 32), Location = new Point(232, 166), TabIndex = 2 };
+            var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), Size = new Size(110, 32), Location = new Point(350, 166), DialogResult = DialogResult.Cancel, TabIndex = 3 };
+            ekle.Click += (o, e) =>
+            {
+                Ad = tAd.Text.Trim(); Komut = tKomut.Text.Trim();
+                if (Ad == "" || Komut == "") { hata.Text = Dil.T("Ad ve komut boş olamaz.", "Name and command cannot be empty.", "Name und Befehl dürfen nicht leer sein."); return; }
+                DialogResult = DialogResult.OK;
+            };
+            Controls.Add(ekle); Controls.Add(vazgec);
+            AcceptButton = ekle; CancelButton = vazgec;
+            Tema.Uygula(this);
+        }
+    }
+
+    // ================= Ana pencere =================
+    class AnaForm : Form
+    {
+        static readonly Color Koyu = Tema.Baslik;
+        static readonly Color AcikMavi = Color.FromArgb(150, 200, 255);
+
+        internal static readonly string AyarDosyasi = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "WindowsToolbox.txt");
+        public static string Baslik { get { return "Technoscope Windows Toolbox"; } }
+        public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "kendi" }).ToArray();
+
+        const string YouTubeAdres = "https://www.youtube.com/@Technoscope_Tv";
+        const string InstagramAdres = "https://www.instagram.com/technoscope_tv/";
+        const string FacebookAdres = "https://www.facebook.com/profile.php?id=61595733611951";
+        const string GitHubAdres = "https://github.com/Technoscope-Tv/windows-toolbox";
+        const string MailAdres = "info@technoscopetv.com";
+
+        readonly Panel header, nav, icerik;
+        readonly Label lblAltDurum;
+        readonly Dictionary<string, Button> navDugmeleri = new Dictionary<string, Button>();
+        readonly ToolTip ipucu = new ToolTip();
+        Panel sayfa;
+        string secili;
+        bool temizleniyor, olceklendi;
+
+        protected override void OnLoad(EventArgs e) { Tema.Uygula(this); NavBoya(); base.OnLoad(e); olceklendi = true; }
+
+        public AnaForm()
+        {
+            string surum = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+            Text = Baslik + " v" + surum;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
+            else StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Tema.Zemin;
+            Font = new Font("Segoe UI", 9.5f);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96f, 96f);
+            ClientSize = new Size(980, 714);
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            // ---- Başlık ----
+            header = new Panel { Location = new Point(0, 0), Size = new Size(980, 118), BackColor = Koyu, Tag = "baslik" };
+            Controls.Add(header);
+            var pic = new PictureBox { Location = new Point(16, 11), Size = new Size(96, 96), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Koyu };
+            try
+            {
+                var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");
+                if (s != null) pic.Image = Image.FromStream(s);
+            }
+            catch { }
+            header.Controls.Add(pic);
+            var cmbDil = new ComboBox { Location = new Point(864, 12), Size = new Size(102, 24), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9f) };
+            cmbDil.Items.AddRange(Dil.Adlar);
+            cmbDil.SelectedIndex = Dil.K;
+            cmbDil.SelectedIndexChanged += (o, e) =>
+            {
+                if (cmbDil.SelectedIndex == Dil.K) return;
+                Dil.K = cmbDil.SelectedIndex;
+                YenidenAc();
+            };
+            header.Controls.Add(cmbDil);
+            header.Controls.Add(Tema.Dugmesi(new Point(828, 12), YenidenAc));
+            var btnYardim = new Button
+            {
+                Text = "?", Location = new Point(792, 12), Size = new Size(30, 24), Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Tema.Baslik, ForeColor = Color.White,
+                Cursor = Cursors.Hand, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), TabStop = false
+            };
+            btnYardim.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
+            ipucu.SetToolTip(btnYardim, Dil.T("Bu sekmenin kılavuzu (F1)", "Manual for this tab (F1)", "Handbuch zu diesem Reiter (F1)"));
+            btnYardim.Click += (o, e) => KilavuzForm.Goster(secili);
+            header.Controls.Add(btnYardim);
+            KeyPreview = true;
+            KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; KilavuzForm.Goster(secili); } };
+            SosyalEkle(header, 870);
+            header.Controls.Add(new Label { Text = "Windows Toolbox", Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
+            header.Controls.Add(new Label { Text = Dil.T("Windows ayarları ve onarım araçları, tek tıkla", "Windows settings and repair tools, one click away", "Windows-Einstellungen und Reparatur mit einem Klick"), Location = new Point(129, 64), AutoSize = true, UseMnemonic = false, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
+            var lblBy = new Label { Text = "by Kamil Özgen  ·  Technoscope  ·  v" + surum, Location = new Point(129, 86), AutoSize = true, ForeColor = Color.FromArgb(120, 140, 170), Font = new Font("Segoe UI", 9f), BackColor = Koyu };
+            header.Controls.Add(lblBy);
+            Guncelleme.Bagla(this, lblBy, () => temizleniyor, Baslik, Dil.T("Önce temizliğin bitmesini bekleyin.", "Please wait for the clean-up to finish.", "Bitte warten, bis die Bereinigung fertig ist."));
+
+            // ---- Sol menü ----
+            nav = new Panel { Location = new Point(12, 130), Size = new Size(220, 538), BorderStyle = BorderStyle.FixedSingle };
+            Controls.Add(nav);
+            int y = 10;
+            Action<string, string> dugme = (s, yazi) =>
+            {
+                var b = new Button
+                {
+                    Text = "  " + yazi, Location = new Point(6, y), Size = new Size(206, 36), Tag = "sabit", FlatStyle = FlatStyle.Flat,
+                    TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand, UseMnemonic = false
+                };
+                b.FlatAppearance.BorderSize = 0;
+                b.Click += (o, e) => { if (s == "manual") KilavuzForm.Goster(null); else Sec(s); };
+                nav.Controls.Add(b);
+                navDugmeleri[s] = b;
+                y += 39;
+            };
+            foreach (var s in TumSekmeler) { dugme(s, Araclar.SekmeAdi(s)); if (s == "fav" || s == "onarim") y += 10; }
+            y += 10;
+            dugme("manual", "📖  " + Dil.T("Kılavuz", "Manual", "Handbuch"));
+            nav.Controls.Add(new Label { Text = "technoscope · v" + surum, Location = new Point(12, 510), AutoSize = true, ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 8.5f) });
+
+            // ---- İçerik ----
+            icerik = new Panel { Location = new Point(244, 130), Size = new Size(724, 538), BorderStyle = BorderStyle.FixedSingle, AutoScroll = true };
+            Controls.Add(icerik);
+
+            lblAltDurum = new Label { Location = new Point(16, 680), Size = new Size(948, 22), ForeColor = Tema.IkincilAcik, UseMnemonic = false, AutoEllipsis = true };
+            Controls.Add(lblAltDurum);
+
+            FormClosing += (o, e) => Ayar.Kaydet(AyarDosyasi);
+
+            string son = Ayar.Al("son", "ses");
+            Sec(TumSekmeler.Contains(son) ? son : "ses");
+        }
+
+        void YenidenAc()
+        {
+            Ayar.Kaydet(AyarDosyasi);
+            Program.Yeniden = true;
+            Program.SonKonum = Location;
+            BeginInvoke((Action)Close);
+        }
+
+        void NavBoya()
+        {
+            foreach (var kv in navDugmeleri)
+            {
+                bool s = kv.Key == secili;
+                kv.Value.BackColor = s ? Tema.Secili : Tema.Yuzey;
+                kv.Value.ForeColor = s ? Tema.SeciliMetin : Tema.Metin;
+                kv.Value.FlatAppearance.MouseOverBackColor = s ? Tema.Secili : (Tema.Koyu ? Color.FromArgb(48, 52, 58) : Color.FromArgb(236, 241, 247));
+                kv.Value.Font = new Font("Segoe UI", 10f, s ? FontStyle.Bold : FontStyle.Regular);
+            }
+        }
+
+        // ---------- Yıldızlar ve kendi komutları ----------
+        static List<string> Favoriler() { return Ayar.Al("fav", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).ToList(); }
+
+        internal static List<Arac> KendiKomutlar()
+        {
+            return Ayar.Al("komutlar", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Split('\u001F')).Where(p => p.Length == 2)
+                .Select(p => new Arac { Id = "kendi:" + p[1], Sekme = "kendi", Komut = p[1], Simge = 0xE756, Ad = new Yazi(p[0], p[0], p[0]), Acik = new Yazi(p[1], p[1], p[1]), Kendi = true }).ToList();
+        }
+        static void KomutlariYaz(IEnumerable<Arac> l) { Ayar.Koy("komutlar", string.Join("\n", l.Select(a => a.Ad + "\u001F" + a.Komut))); }
+        static string Temiz(string s) { return Regex.Replace(s, @"[\u0000-\u001F]", " ").Trim(); }
+        internal static void KomutEkle(string ad, string komut)
+        {
+            ad = Temiz(ad); komut = Temiz(komut);
+            KomutlariYaz(KendiKomutlar().Concat(new[] { new Arac { Ad = new Yazi(ad, ad, ad), Komut = komut } }));
+        }
+
+        // ---------- Sekmeler ----------
+        Panel Kur(string s)
+        {
+            var p = new Panel { Location = new Point(0, 0), Width = 700 };
+            p.Controls.Add(new Label { Text = Araclar.SekmeAdi(s).Replace("★  ", ""), Location = new Point(11, 12), AutoSize = true, UseMnemonic = false, Font = new Font("Segoe UI Semibold", 12f) });
+            var fav = Favoriler();
+            var kendi = KendiKomutlar();
+            var hepsi = Araclar.Liste.Concat(kendi).ToList();
+            var liste = s == "fav" ? fav.Select(f => hepsi.FirstOrDefault(a => a.Id == f)).Where(a => a != null).ToList() : s == "kendi" ? kendi : Araclar.Liste.Where(a => a.Sekme == s).ToList();
+            int n = 0;
+            Func<Point> yer = () => { var q = new Point(14 + (n % 2) * (Kart.G + 10), 48 + (n / 2) * (Kart.Yk + 8)); n++; return q; };
+            foreach (var a in liste)
+            {
+                var arac = a;
+                var kart = new Kart(a.Simge, a.Ad.ToString(), a.Acik.ToString()) { Location = yer() };
+                if (a.Komut != null) ipucu.SetToolTip(kart, a.Komut);
+                kart.Click += (o, e) => Bas(arac);
+                bool yildizli = fav.Contains(a.Id);
+                var y = new MiniDugme { Simge = char.ConvertFromUtf32(yildizli ? 0xE735 : 0xE734), Dolu = yildizli, Location = new Point(Kart.G - 32, 6) };
+                y.AccessibleName = (yildizli ? Dil.T("Yıldızı kaldır: ", "Remove star: ", "Stern entfernen: ") : Dil.T("Yıldızla: ", "Add star: ", "Mit Stern markieren: ")) + a.Ad;
+                y.Text = y.AccessibleName;
+                ipucu.SetToolTip(y, yildizli ? Dil.T("Sık kullanılanlardan çıkar", "Remove from favourites", "Aus Favoriten entfernen") : Dil.T("Sık kullanılanlara ekle", "Add to favourites", "Zu Favoriten hinzufügen"));
+                y.Click += (o, e) => { var f = Favoriler(); if (!f.Remove(arac.Id)) f.Add(arac.Id); Ayar.Koy("fav", string.Join("\n", f)); Degisti(); };
+                kart.Controls.Add(y);
+                if (a.Kendi)
+                {
+                    var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 60, 6), AccessibleName = Dil.T("Sil: ", "Delete: ", "Löschen: ") + a.Ad };
+                    sil.Text = sil.AccessibleName;
+                    ipucu.SetToolTip(sil, Dil.T("Listeden sil", "Remove from the list", "Aus der Liste löschen"));
+                    sil.Click += (o, e) => KomutSil(arac);
+                    kart.Controls.Add(sil);
+                }
+                p.Controls.Add(kart);
+            }
+            if (s == "kendi")
+            {
+                var ekle = new Kart(0xE710, Dil.T("Komut ekle", "Add command", "Befehl hinzufügen"), Dil.T("Kendi programınız ya da komutunuz", "Your own program or command", "Eigenes Programm oder Befehl")) { Location = yer() };
+                ekle.Click += (o, e) => { using (var f = new KomutForm()) if (f.ShowDialog(this) == DialogResult.OK) { KomutEkle(f.Ad, f.Komut); Degisti(); } };
+                p.Controls.Add(ekle);
+            }
+            if (s == "fav" && n == 0)
+                p.Controls.Add(new Label { Text = Dil.T("Henüz yıldızlı yok. Bir düğmenin köşesindeki yıldıza tıklayın, burada görünsün.", "Nothing starred yet. Click the star in the corner of a button and it appears here.", "Noch nichts markiert. Klicken Sie auf den Stern in der Ecke eines Knopfes, dann erscheint er hier."), Location = new Point(14, 52), Size = new Size(670, 48), ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 10f) });
+            p.Height = Math.Max(110, 48 + (n + 1) / 2 * (Kart.Yk + 8) + 4);
+            return p;
+        }
+
+        void KomutSil(Arac a)
+        {
+            using (var o = new Onay(a.Ad.ToString(), Dil.T("Bu komut listeden silinsin mi? Programın kendisi silinmez.", "Remove this command from the list? The program itself is not deleted.", "Diesen Befehl aus der Liste löschen? Das Programm selbst wird nicht gelöscht."), null, false, Dil.T("Sil", "Delete", "Löschen")))
+                if (o.ShowDialog(this) != DialogResult.OK) return;
+            var l = KendiKomutlar(); int i = l.FindIndex(x => x.Id == a.Id && x.Ad.ToString() == a.Ad.ToString());
+            if (i >= 0) l.RemoveAt(i);
+            KomutlariYaz(l);
+            if (!l.Any(x => x.Id == a.Id)) { var f = Favoriler(); f.Remove(a.Id); Ayar.Koy("fav", string.Join("\n", f)); }
+            Degisti();
+        }
+
+        void Degisti() { Ayar.Kaydet(AyarDosyasi); BeginInvoke((Action)(() => Goster(secili))); }
+
+        void Goster(string s)
+        {
+            icerik.SuspendLayout();
+            if (sayfa != null) { icerik.Controls.Remove(sayfa); sayfa.Dispose(); }
+            secili = s;
+            sayfa = Kur(s);
+            Tema.Boya(sayfa);
+            if (olceklendi) { float k; using (var g = CreateGraphics()) k = g.DpiX / 96f; if (k != 1f) sayfa.Scale(new SizeF(k, k)); }
+            icerik.AutoScrollPosition = new Point(0, 0);
+            icerik.Controls.Add(sayfa);
+            icerik.ResumeLayout();
+            NavBoya();
+        }
+
+        void Sec(string s)
+        {
+            Goster(s);
+            Ayar.Koy("son", s);
+            Durum(Dil.T("Yıldıza tıklayınca düğme Sık Kullanılan sekmesine de gelir.", "Click a star to have the button in Favourites too.", "Ein Klick auf den Stern legt den Knopf auch in die Favoriten."));
+        }
+
+        public string SekmeDene(string s)
+        {
+            try { using (var p = Kur(s)) Tema.Boya(p); return null; }
+            catch (Exception ex) { return ex.GetType().Name + ": " + ex.Message; }
+        }
+
+        void Durum(string s) { if (!lblAltDurum.IsDisposed) lblAltDurum.Text = s; }
+
+        // ---------- Düğmeye basınca ----------
+        void Bas(Arac a)
+        {
+            if (a.Id == "gecici") { GeciciSil(); return; }
+            try
+            {
+                if (a.Bilgi == null)
+                {
+                    Calistir.Ac(a.Komut);
+                    Durum(string.Format(Dil.T("Açılıyor: {0}", "Opening: {0}", "Wird geöffnet: {0}"), a.Ad));
+                    return;
+                }
+                using (var o = new Onay(a))
+                    if (o.ShowDialog(this) != DialogResult.OK) { Durum(Dil.T("Vazgeçildi, hiçbir şey yapılmadı.", "Cancelled, nothing was done.", "Abgebrochen, es wurde nichts getan.")); return; }
+                if (a.Id == "masaustu") { MasaustuYenile(); return; }
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--onar " + a.Id + " " + Dil.Kodlar[Dil.K]) { UseShellExecute = true, Verb = "runas" });
+                Durum(string.Format(Dil.T("{0}: ayrı pencerede çalışıyor. Bitince orada BİTTİ yazacak.", "{0}: running in its own window. It will say DONE at the end.", "{0}: läuft in einem eigenen Fenster. Am Ende steht dort FERTIG."), a.Ad));
+            }
+            catch (Win32Exception e)
+            {
+                Durum(e.NativeErrorCode == 1223 ? Dil.T("İzin verilmedi, hiçbir şey yapılmadı.", "Permission was not given, nothing was done.", "Keine Berechtigung erteilt, es wurde nichts getan.")
+                    : string.Format(Dil.T("{0} açılamadı: {1}", "{0} could not be opened: {1}", "{0} konnte nicht geöffnet werden: {1}"), a.Ad, e.Message));
+            }
+            catch (Exception e) { Durum(string.Format(Dil.T("{0} açılamadı: {1}", "{0} could not be opened: {1}", "{0} konnte nicht geöffnet werden: {1}"), a.Ad, e.Message)); }
+        }
+
+        async void MasaustuYenile()
+        {
+            Durum(Dil.T("Masaüstü yenileniyor…", "Refreshing the desktop…", "Desktop wird neu geladen…"));
+            try
+            {
+                int ben = Process.GetCurrentProcess().SessionId;
+                foreach (var p in Process.GetProcessesByName("explorer")) if (p.SessionId == ben) p.Kill();
+                await Task.Delay(2500); // Windows çoğu zaman kendisi geri açar
+                if (!Process.GetProcessesByName("explorer").Any(p => p.SessionId == ben)) Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
+                Durum(Dil.T("Masaüstü yenilendi.", "The desktop was refreshed.", "Der Desktop wurde neu geladen."));
+            }
+            catch (Exception e) { Durum(Dil.T("Masaüstü yenilenemedi: ", "The desktop could not be refreshed: ", "Desktop konnte nicht neu geladen werden: ") + e.Message); }
+        }
+
+        async void GeciciSil()
+        {
+            if (temizleniyor) return;
+            temizleniyor = true; header.Enabled = false;
+            string ad = Araclar.Liste.First(x => x.Id == "gecici").Ad.ToString();
+            try
+            {
+                Durum(Dil.T("Geçici dosyaların boyutuna bakılıyor…", "Measuring the temporary files…", "Temporäre Dateien werden gemessen…"));
+                var r = await Task.Run(() => Temizlik.Tara(Temizlik.Klasor, false));
+                Durum("");
+                if (r.Dosya == 0) { using (var o = new Onay(ad, Dil.T("Silinecek eski geçici dosya yok.", "There are no old temporary files to delete.", "Es gibt keine alten temporären Dateien."), null, false, null)) o.ShowDialog(this); return; }
+                string bilgi = string.Format(Dil.T(
+                    "Silinebilecek: {0}, {1} dosya.\n\nSadece programların geçici (Temp) klasörünü temizler. Son 24 saatin dosyaları ve o an kullanılanlar kalır. İndirilenler, belgeler, tarayıcı geçmişi ve şifrelere dokunmaz.",
+                    "Can be deleted: {0}, {1} files.\n\nCleans only the temporary (Temp) folder of your programs. Files from the last 24 hours and files in use stay. Downloads, documents, browser history and passwords are not touched.",
+                    "Löschbar: {0}, {1} Dateien.\n\nBereinigt nur den temporären Ordner (Temp) Ihrer Programme. Dateien der letzten 24 Stunden und benutzte Dateien bleiben. Downloads, Dokumente, Browserverlauf und Passwörter bleiben unberührt."),
+                    Temizlik.Boyut(r.Bayt), r.Dosya.ToString("N0", Dil.Kultur));
+                using (var o = new Onay(ad, bilgi, Dil.T("Dosyalar Geri Dönüşüm Kutusu'na gitmez, kalıcı silinir. Önce vMix, DaVinci Resolve gibi programları kapatın.", "The files do not go to the Recycle Bin; they are deleted for good. Close programs such as vMix or DaVinci Resolve first.", "Die Dateien landen nicht im Papierkorb, sondern werden endgültig gelöscht. Programme wie vMix oder DaVinci Resolve vorher schließen."), false, Dil.T("Sil", "Delete", "Löschen")))
+                    if (o.ShowDialog(this) != DialogResult.OK) { Durum(Dil.T("Vazgeçildi, hiçbir şey silinmedi.", "Cancelled, nothing was deleted.", "Abgebrochen, es wurde nichts gelöscht.")); return; }
+                Durum(Dil.T("Siliniyor…", "Deleting…", "Wird gelöscht…"));
+                r = await Task.Run(() => Temizlik.Tara(Temizlik.Klasor, true));
+                Durum(string.Format(Dil.T("{0} silindi ({1} dosya).", "{0} deleted ({1} files).", "{0} gelöscht ({1} Dateien)."), Temizlik.Boyut(r.Bayt), r.Dosya.ToString("N0", Dil.Kultur)) +
+                    (r.Atlanan > 0 ? string.Format(Dil.T(" Kullanımda olan {0} dosya atlandı.", " {0} files in use were skipped.", " {0} benutzte Dateien wurden übersprungen."), r.Atlanan.ToString("N0", Dil.Kultur)) : ""));
+            }
+            catch (Exception e) { Durum(Dil.T("Temizlenemedi: ", "Clean-up failed: ", "Bereinigung fehlgeschlagen: ") + e.Message); }
+            finally { temizleniyor = false; if (!header.IsDisposed) header.Enabled = true; }
+        }
+
+        internal static void Ac(string adres)
+        {
+            try { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + adres + "\"") { UseShellExecute = true }); }
+            catch
+            {
+                try { Process.Start(new ProcessStartInfo(adres) { UseShellExecute = true }); } catch { }
+            }
+        }
+
+        static Bitmap Simge(int tur)
+        {
+            int s = 26;
+            var b = new Bitmap(s, s);
+            using (var g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                if (tur == 0)
+                {
+                    using (var yol = Yuvarlak(new Rectangle(1, 5, s - 2, s - 10), 6)) g.FillPath(new SolidBrush(Color.FromArgb(255, 0, 0)), yol);
+                    g.FillPolygon(Brushes.White, new[] { new PointF(10.5f, 9), new PointF(10.5f, 17), new PointF(17.5f, 13) });
+                }
+                else if (tur == 1)
+                {
+                    using (var yol = Yuvarlak(new Rectangle(1, 1, s - 2, s - 2), 7))
+                    using (var fr = new System.Drawing.Drawing2D.LinearGradientBrush(new Point(0, s), new Point(s, 0), Color.FromArgb(254, 218, 117), Color.FromArgb(150, 47, 191)))
+                    {
+                        fr.InterpolationColors = new System.Drawing.Drawing2D.ColorBlend
+                        {
+                            Colors = new[] { Color.FromArgb(254, 218, 117), Color.FromArgb(250, 126, 30), Color.FromArgb(214, 41, 118), Color.FromArgb(150, 47, 191) },
+                            Positions = new[] { 0f, 0.3f, 0.6f, 1f }
+                        };
+                        g.FillPath(fr, yol);
+                    }
+                    using (var pen = new Pen(Color.White, 2f))
+                    {
+                        using (var yol = Yuvarlak(new Rectangle(6, 6, 14, 14), 4)) g.DrawPath(pen, yol);
+                        g.DrawEllipse(pen, 9.5f, 9.5f, 7, 7);
+                    }
+                    g.FillEllipse(Brushes.White, 16.5f, 7.5f, 2.2f, 2.2f);
+                }
+                else
+                {
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(24, 119, 242)), 1, 1, s - 2, s - 2);
+                    using (var f = new Font("Arial", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
+                    {
+                        var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                        g.DrawString("f", f, Brushes.White, new RectangleF(1, 3, s, s), sf);
+                    }
+                }
+            }
+            return b;
+        }
+
+        internal static System.Drawing.Drawing2D.GraphicsPath Yuvarlak(Rectangle r, int y)
+        {
+            var p = new System.Drawing.Drawing2D.GraphicsPath();
+            int d = y * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        void SosyalEkle(Panel header, int x0)
+        {
+            var ipucu = new ToolTip();
+            var liste = new[]
+            {
+                new { Tur = 0, Adres = YouTubeAdres, Yazi = Dil.T("YouTube'da abone ol", "Subscribe on YouTube", "Auf YouTube abonnieren") },
+                new { Tur = 1, Adres = InstagramAdres, Yazi = Dil.T("Instagram'da takip et", "Follow on Instagram", "Auf Instagram folgen") },
+                new { Tur = 2, Adres = FacebookAdres, Yazi = Dil.T("Facebook'ta takip et", "Follow on Facebook", "Auf Facebook folgen") },
+            };
+            int x = x0;
+            foreach (var s in liste)
+            {
+                var pb = new PictureBox { Image = Simge(s.Tur), Location = new Point(x, 44), Size = new Size(26, 26), Cursor = Cursors.Hand, BackColor = Koyu };
+                string adres = s.Adres;
+                pb.Click += (o, e) => Ac(adres);
+                ipucu.SetToolTip(pb, s.Yazi);
+                header.Controls.Add(pb);
+                x += 34;
+            }
+            var lnkMail = new LinkLabel { Text = Dil.T("İletişim", "Contact", "Kontakt"), AutoSize = true, Location = new Point(x0, 88), BackColor = Koyu, LinkColor = AcikMavi, ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Font = new Font("Segoe UI", 9f) };
+            lnkMail.LinkClicked += (o, e) => MailAc();
+            ipucu.SetToolTip(lnkMail, MailAdres);
+            header.Controls.Add(lnkMail);
+            var lnkGit = new LinkLabel { Text = "GitHub", AutoSize = true, Location = new Point(x0 + 54, 88), BackColor = Koyu, LinkColor = AcikMavi, ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Font = new Font("Segoe UI", 9f) };
+            lnkGit.LinkClicked += (o, e) => Ac(GitHubAdres);
+            ipucu.SetToolTip(lnkGit, Dil.T("Yeni sürümler", "New versions", "Neue Versionen"));
+            header.Controls.Add(lnkGit);
+            lnkGit.Left = lnkMail.Right + 4;
+        }
+
+        void MailAc()
+        {
+            string surum = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            string konu = Dil.T("Technoscope Windows Toolbox – Soru / Öneri", "Technoscope Windows Toolbox – Question / Feedback", "Technoscope Windows Toolbox – Frage / Feedback");
+            string govde = Dil.T("Merhaba,\n\n\n\n", "Hello,\n\n\n\n", "Hallo,\n\n\n\n") +
+                           "---\n" + Dil.T("Program sürümü: ", "Program version: ", "Programmversion: ") + surum +
+                           "\nWindows: " + Environment.OSVersion.Version;
+            try { Clipboard.SetText(MailAdres); } catch { }
+            Ac("mailto:" + MailAdres + "?subject=" + Uri.EscapeDataString(konu) + "&body=" + Uri.EscapeDataString(govde.Replace("\n", "\r\n")));
+            lblAltDurum.Text = Dil.T("Mail adresi kopyalandı: ", "Email address copied: ", "E-Mail-Adresse kopiert: ") + MailAdres;
+        }
+    }
+}
