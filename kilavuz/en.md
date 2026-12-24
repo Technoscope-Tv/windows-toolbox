@@ -72,6 +72,18 @@ Task Manager, Resource Monitor, uninstalling programs, system properties, startu
 - Files created or changed in the last 24 hours and files in use stay.
 - **The Downloads folder, documents, browser history and passwords are not touched.**
 
+## Right-click Folders {#klasor}
+
+Puts the folders you open often into the desktop right-click menu.
+
+1. Press **Add folder** and choose the folder.
+2. Right-click an empty spot on the desktop and open it from **My Folders**.
+
+- The menu is written to the Windows registry, so it works with the program closed. No administrator rights needed.
+- On Windows 11 the menu is under **Show more options**; **Shift + right-click** opens it directly.
+- The bin icon only removes the folder from the menu; the folder is not deleted. Removing all of them also removes **My Folders**.
+- Up to 16 folders.
+
 ## My Commands {#kendi}
 
 Click **Add command** and enter a name and a command. The command is the same as you would type in the Win + R window: a program (`notepad`), the path of a file or folder, or a web address. The bin icon removes the command from the list; the program itself is not touched.
@@ -88,7 +100,8 @@ At start the program checks the internet once for a new version. Without interne
 - If there is a new version, a yellow link appears in the header: **New version vX.Y available · Update**.
 - The program asks first. If you click **Yes** it downloads the new version into the same folder, opens it and deletes the old exe.
 - It never installs anything by itself. Your settings are kept.
-- If your desktop shortcut points to the old exe, create it again (the file name contains the version number).
+- **Check for updates** on the left looks whenever you like and tells you the result.
+- **Desktop shortcut** on the left creates a shortcut to the program; after an update it moves to the new version by itself.
 
 ## Contact {#iletisim}
 

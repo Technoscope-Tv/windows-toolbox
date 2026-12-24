@@ -72,6 +72,18 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 - In den letzten 24 Stunden erstellte oder geänderte und gerade benutzte Dateien bleiben.
 - **Downloads, Dokumente, Browserverlauf und Passwörter bleiben unberührt.**
 
+## Rechtsklick-Ordner {#klasor}
+
+Legt häufig geöffnete Ordner in das Rechtsklick-Menü des Desktops.
+
+1. **Ordner hinzufügen** drücken und den Ordner wählen.
+2. Auf eine freie Stelle des Desktops rechtsklicken und den Ordner unter **Meine Ordner** öffnen.
+
+- Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm. Keine Administratorrechte nötig.
+- Unter Windows 11 liegt es unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet es direkt.
+- Das Papierkorb-Symbol entfernt den Ordner nur aus dem Menü, gelöscht wird er nicht. Sind alle entfernt, verschwindet auch **Meine Ordner**.
+- Höchstens 16 Ordner.
+
 ## Meine Befehle {#kendi}
 
 Auf **Befehl hinzufügen** klicken, Namen und Befehl eingeben. Der Befehl ist derselbe wie im Fenster Win + R: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Das Papierkorbsymbol entfernt den Befehl aus der Liste; das Programm selbst bleibt unberührt.
@@ -88,7 +100,8 @@ Beim Start sucht das Programm einmal im Internet nach einer neuen Version. Ohne 
 - Gibt es eine neue Version, erscheint in der Kopfzeile ein gelber Link: **Neue Version vX.Y verfügbar · Aktualisieren**.
 - Das Programm fragt zuerst. Bei **Ja** lädt es die neue Version in denselben Ordner, öffnet sie und löscht die alte exe.
 - Es installiert nie etwas von selbst. Ihre Einstellungen bleiben erhalten.
-- Zeigt Ihre Desktop-Verknüpfung auf die alte exe, erstellen Sie sie neu (der Dateiname enthält die Versionsnummer).
+- **Nach Updates suchen** links prüft jederzeit und meldet das Ergebnis.
+- **Desktop-Verknüpfung** links legt eine Verknüpfung an; nach einem Update zeigt sie von selbst auf die neue Version.
 
 ## Kontakt {#iletisim}
 

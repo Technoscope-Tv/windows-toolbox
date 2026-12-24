@@ -72,6 +72,18 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 - Son 24 saatte oluşan ya da değişen dosyalar ve o an kullanılan dosyalar kalır.
 - **İndirilenler klasörüne, belgelere, tarayıcı geçmişine ve şifrelere dokunmaz.**
 
+## Sağ Tık Klasörleri {#klasor}
+
+Sık açtığınız klasörleri masaüstünün sağ tık menüsüne koyar.
+
+1. **Klasör ekle**'ye basıp klasörü seçin.
+2. Masaüstünde boş bir yere sağ tıklayın: **Klasörlerim** menüsünden klasörü açın.
+
+- Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır. Yönetici izni istemez.
+- Windows 11'de menü **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
+- Çöp kutusu simgesi klasörü yalnız menüden çıkarır, klasörü silmez. Hepsini çıkarınca **Klasörlerim** menüsü de kalkar.
+- En fazla 16 klasör eklenir.
+
 ## Kendi Komutlarım {#kendi}
 
 **Komut ekle**'ye basın, bir ad ve komut yazın. Komut, Win + R penceresine yazdığınızın aynısıdır: bir program (`notepad`), bir dosya ya da klasör yolu, bir web adresi olabilir. Çöp kutusu simgesi komutu listeden siler, programın kendisine dokunmaz.
@@ -88,7 +100,8 @@ Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. 
 - Yeni sürüm varsa başlıkta sarı bir bağlantı çıkar: **Yeni sürüm vX.Y hazır · Güncelle**.
 - Bağlantıya basınca program onay ister. **Evet** derseniz yeni sürümü indirir, aynı klasöre koyar, açar ve eski exe'yi siler.
 - Program kendiliğinden hiçbir şey kurmaz. Ayarlarınız korunur.
-- Masaüstü kısayolu eski exe'yi gösteriyorsa yeniden oluşturun (dosya adında sürüm numarası var).
+- Soldaki **Güncellemeleri denetle** düğmesi istediğiniz an bakar ve sonucu söyler.
+- Soldaki **Masaüstüne kısayol** düğmesi programın kısayolunu oluşturur; güncellemeden sonra kısayol yeni sürüme kendiliğinden geçer.
 
 ## İletişim {#iletisim}
 
