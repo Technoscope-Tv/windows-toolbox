@@ -77,11 +77,11 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 Sık açtığınız klasörleri masaüstünün sağ tık menüsüne koyar.
 
 1. **Klasör ekle**'ye basıp klasörü seçin.
-2. Masaüstünde boş bir yere sağ tıklayın: **Klasörlerim** menüsünden klasörü açın.
+2. Masaüstünde boş bir yere sağ tıklayın: klasörleriniz iki çizgi arasında doğrudan görünür.
 
 - Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır. Yönetici izni istemez.
-- Windows 11'de menü **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
-- Çöp kutusu simgesi klasörü yalnız menüden çıkarır, klasörü silmez. Hepsini çıkarınca **Klasörlerim** menüsü de kalkar.
+- Windows 11'de klasörler **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
+- Çöp kutusu simgesi klasörü yalnız menüden çıkarır, klasörü silmez.
 - En fazla 16 klasör eklenir.
 
 ## Kendi Komutlarım {#kendi}

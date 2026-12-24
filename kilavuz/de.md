@@ -77,11 +77,11 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 Legt häufig geöffnete Ordner in das Rechtsklick-Menü des Desktops.
 
 1. **Ordner hinzufügen** drücken und den Ordner wählen.
-2. Auf eine freie Stelle des Desktops rechtsklicken und den Ordner unter **Meine Ordner** öffnen.
+2. Auf eine freie Stelle des Desktops rechtsklicken: die Ordner stehen direkt im Menü, zwischen zwei Linien.
 
 - Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm. Keine Administratorrechte nötig.
-- Unter Windows 11 liegt es unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet es direkt.
-- Das Papierkorb-Symbol entfernt den Ordner nur aus dem Menü, gelöscht wird er nicht. Sind alle entfernt, verschwindet auch **Meine Ordner**.
+- Unter Windows 11 liegen die Ordner unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet dieses Menü direkt.
+- Das Papierkorb-Symbol entfernt den Ordner nur aus dem Menü, gelöscht wird er nicht.
 - Höchstens 16 Ordner.
 
 ## Meine Befehle {#kendi}
