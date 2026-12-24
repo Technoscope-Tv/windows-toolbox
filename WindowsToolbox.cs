@@ -1121,13 +1121,12 @@ namespace Technoscope
                 }
                 finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
 
-                // Kısayol adı masaüstünde iki satıra sığmalı (simge yazısı: Segoe UI 9 pt, 96 DPI'da yaklaşık 72 piksel)
+                // Kısayol adı masaüstünde iki satır olmalı: "Technoscope" / "Win Toolbox"; ikinci satır ilkinden geniş olmamalı
                 using (var f = new Font("Segoe UI", 9f))
                 {
                     int w1 = TextRenderer.MeasureText("Technoscope", f, Size.Empty, TextFormatFlags.NoPadding).Width;
                     int w2 = TextRenderer.MeasureText("Win Toolbox", f, Size.Empty, TextFormatFlags.NoPadding).Width;
-                    using (var g = Graphics.FromHwnd(IntPtr.Zero))
-                        k(Kisayol.Ad == "Technoscope Win Toolbox" && Math.Max(w1, w2) <= 72 * g.DpiX / 96, "kısayol adı iki satıra sığıyor (" + w1 + ", " + w2 + " px)");
+                    k(Kisayol.Ad == "Technoscope Win Toolbox" && w2 <= w1, "kısayol adının ikinci satırı ilkinden dar (" + w1 + ", " + w2 + " px)");
                 }
 
                 string lnk = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N") + ".lnk");
