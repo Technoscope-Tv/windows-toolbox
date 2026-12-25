@@ -23,6 +23,8 @@ Drag the window edge to enlarge it or maximise it; the cards spread sideways and
 
 Every button has a star in its top right corner. Click it to have the button in this tab too. Click again to remove it.
 
+Your own commands and **Add command** are on this tab too.
+
 ## Sound {#ses}
 
 | Button | What it opens |
@@ -76,39 +78,44 @@ Task Manager, Resource Monitor, uninstalling programs, system properties, startu
 
 ## Right-click Menu {#klasor}
 
-The **Added by me**, **Shown** and **"New" list** buttons at the top are the three parts of this tab.
+Everything about the desktop right-click menu is on this tab. The three buttons at the top open its parts: **Added by me**, **Shown** and **"New" list**. The **preview** on the right shows roughly what the menu looks like and stays in place.
 
-Puts the folders, files and programs you open often into the desktop right-click menu.
+### Added by me
+
+Put the folders, files and programs you open often into the menu.
 
 1. Press **Add folder** or **Add file / program** and choose.
-2. Right-click an empty spot on the desktop: your items are listed between two lines.
+2. Right-click an empty spot on the desktop: your items appear between two lines.
 
-- The picture button on a card gives it its own icon: a Windows icon or your own PNG, JPG, ICO or EXE file.
-- The menu is written to the Windows registry, so it works with the program closed.
-- On Windows 11 it is under **Show more options**; **Shift + right-click** opens that menu directly.
-- The bin icon only removes the item from the menu; nothing is deleted.
-- Up to 16 items.
-
-The **arrows** at the bottom right of a card move the entry up or down in the menu.
+- **Order:** grab a card with the mouse, drag it and drop it on another card.
+- **Name:** the pencil gives an item your own name.
+- **Icon:** the picture button picks a Windows icon or your own PNG, JPG, ICO or EXE file.
+- **Remove:** the bin only removes the item from the menu, nothing is deleted.
+- Up to 16 items. The menu works with this program closed.
+- On Windows 11 it is under **Show more options**; **Shift + right-click** opens it directly.
 
 ## Right-click Menu: Shown {#gizle}
 
-Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
+The entries programs added to the desktop menu. Click a card to hide it, click again to bring it back.
 
-- **Shown** entries are at the top, the dimmed **Hidden** ones below. What you hide moves down.
-- The list shows only entries that really have a line in the desktop menu, plus the ones you hid.
-- The **preview** on the right shows roughly what the desktop right-click menu will look like; it changes as soon as you hide or add something.
+- **Shown** entries are at the top, the dimmed **Hidden** ones below.
+- The list shows only entries that really have a line in the menu, plus the ones you hid.
+- Some programs need **Refresh the desktop** after hiding. They also leave the right-click menu of files.
 - No program is removed; entries are hidden for your user only.
-- For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
 - Windows' own lines such as View, Sort by, Refresh and Paste cannot be removed.
 
 ## Right-click Menu: "New" list {#yeni}
 
-The types under **New** when you right-click the desktop. Click a card to hide it (it moves to **Hidden** below), click again to bring it back. The preview on the right shows the **New** submenu. Windows asks for administrator permission for most lines. If the menu does not change at once, press **Refresh the desktop**. **Folder** and **Shortcut** cannot be removed. With **Add type** you put in your own: type the extension and optionally pick a template file, new files are then copies of it. The bin on a card deletes a type you added. The pencil gives an entry your own name (on folder and file cards too). Explorer's "Type" column then shows that name as well.
+The types under **New** when you right-click the desktop. The preview shows the **New** submenu.
+
+- **Hide:** click a card; it moves to **Hidden** below. Windows asks for administrator permission for most lines.
+- **Add type:** type the extension and optionally pick a template file; new files are copies of it. The bin deletes a type you added.
+- **Name:** the pencil gives your own name. Explorer's "Type" column shows it too. Leave it empty for the Windows name.
+- **Folder** and **Shortcut** cannot be removed. If the menu does not change at once, press **Refresh the desktop**.
 
 ## Your own commands {#kendi}
 
-On the **Favourites** tab: Click **Add command** and enter a name and a command. The command is the same as you would type in the Win + R window: a program (`notepad`), the path of a file or folder, or a web address. The bin icon removes the command from the list; the program itself is not touched.
+On the **Favourites** tab press **Add command** and type a name and a command. The command is what you would type in Win + R: a program (`notepad`), a file or folder path, or a web address. The bin removes the command from the list and does not touch the program.
 
 ## Language and theme {#ayarlar}
 

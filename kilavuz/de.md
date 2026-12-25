@@ -23,6 +23,8 @@ Das Fenster lässt sich am Rand vergrößern oder maximieren; die Karten ordnen 
 
 Jeder Knopf hat oben rechts einen Stern. Ein Klick darauf legt den Knopf auch in diesen Reiter. Ein weiterer Klick entfernt ihn.
 
+Eigene Befehle und **Befehl hinzufügen** stehen ebenfalls hier.
+
 ## Ton {#ses}
 
 | Knopf | Was geöffnet wird |
@@ -76,39 +78,44 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 
 ## Rechtsklick-Menü {#klasor}
 
-Die Knöpfe **Von mir**, **Sichtbar** und **Liste "Neu"** oben sind die drei Teile dieses Reiters.
+Alles zum Rechtsklick-Menü des Desktops steht in diesem Reiter. Die drei Knöpfe oben öffnen seine Teile: **Von mir**, **Sichtbar** und **Liste "Neu"**. Die **Vorschau** rechts zeigt ungefähr das Menü und bleibt stehen.
 
-Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü des Desktops.
+### Von mir
+
+Häufig geöffnete Ordner, Dateien und Programme kommen ins Menü.
 
 1. **Ordner hinzufügen** oder **Datei / Programm** drücken und auswählen.
-2. Auf eine freie Stelle des Desktops rechtsklicken: die Einträge stehen zwischen zwei Linien.
+2. Rechtsklick auf eine freie Stelle des Desktops: Ihre Einträge stehen zwischen zwei Linien.
 
-- Mit dem Bild-Symbol auf einer Karte bekommt der Eintrag ein eigenes Symbol: Windows-Symbol oder eigene PNG-, JPG-, ICO- oder EXE-Datei.
-- Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm.
-- Unter Windows 11 liegt es unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet dieses Menü direkt.
-- Das Papierkorb-Symbol entfernt nur den Menüeintrag, gelöscht wird nichts.
-- Höchstens 16 Einträge.
-
-Die **Pfeile** unten rechts auf der Karte verschieben den Eintrag im Menü nach oben oder unten.
+- **Reihenfolge:** eine Karte mit der Maus fassen, ziehen und auf einer anderen Karte ablegen.
+- **Name:** mit dem Stift einen eigenen Namen vergeben.
+- **Symbol:** mit dem Bild-Knopf ein Windows-Symbol oder eine eigene PNG-, JPG-, ICO- oder EXE-Datei wählen.
+- **Entfernen:** der Papierkorb nimmt den Eintrag nur aus dem Menü, gelöscht wird nichts.
+- Höchstens 16 Einträge. Das Menü funktioniert auch ohne laufendes Programm.
+- Unter Windows 11 steht es unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet es direkt.
 
 ## Rechtsklick-Menü: Sichtbar {#gizle}
 
-Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
+Die Einträge, die Programme ins Desktop-Menü gesetzt haben. Ein Klick auf die Karte blendet aus, ein weiterer holt sie zurück.
 
-- Oben stehen die **sichtbaren** Einträge, darunter blass die **ausgeblendeten**. Was Sie ausblenden, rutscht nach unten.
-- Die Liste zeigt nur Einträge, die im Desktop-Menü wirklich eine Zeile haben, und die von Ihnen ausgeblendeten.
-- Die **Vorschau** rechts zeigt ungefähr das Rechtsklick-Menü des Desktops; sie ändert sich sofort beim Ausblenden oder Hinzufügen.
+- Oben stehen die **sichtbaren** Einträge, darunter blass die **ausgeblendeten**.
+- Die Liste zeigt nur Einträge, die im Menü wirklich eine Zeile haben, und die von Ihnen ausgeblendeten.
+- Bei manchen Programmen ist danach **Desktop neu laden** nötig. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.
 - Kein Programm wird gelöscht; ausgeblendet wird nur für Ihren Benutzer.
-- Bei Add-on-Einträgen (Grafikkarte, Packprogramme usw.) **Desktop neu laden** drücken. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.
-- Eigene Zeilen von Windows wie Ansicht, Sortieren, Aktualisieren und Einfügen lassen sich nicht entfernen.
+- Windows-eigene Zeilen wie Ansicht, Sortieren, Aktualisieren und Einfügen lassen sich nicht entfernen.
 
 ## Rechtsklick-Menü: Liste "Neu" {#yeni}
 
-Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Ein Klick auf die Karte blendet aus (sie rutscht nach **Ausgeblendet**), ein weiterer holt sie zurück. Die Vorschau rechts zeigt das Untermenü **Neu**. Für die meisten Zeilen fragt Windows nach Administratorrechten. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken. **Ordner** und **Verknüpfung** lassen sich nicht entfernen. Mit **Typ hinzufügen** legen Sie eigene an: Endung eingeben, optional eine Vorlage wählen, neue Dateien sind dann Kopien davon. Der Papierkorb auf der Karte löscht selbst Hinzugefügtes. Mit dem Stift vergeben Sie einen eigenen Namen (auch auf Ordner- und Dateikarten). Er erscheint dann auch in der Spalte "Typ" des Explorers.
+Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Die Vorschau zeigt das Untermenü **Neu**.
+
+- **Ausblenden:** Karte anklicken; sie rutscht nach unten. Für die meisten Zeilen fragt Windows nach Administratorrechten.
+- **Typ hinzufügen:** Endung eingeben, optional eine Vorlage wählen; neue Dateien sind Kopien davon. Der Papierkorb löscht selbst Hinzugefügtes.
+- **Name:** mit dem Stift einen eigenen Namen vergeben. Er erscheint auch in der Spalte "Typ" des Explorers. Leer lassen für den Windows-Namen.
+- **Ordner** und **Verknüpfung** lassen sich nicht entfernen. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken.
 
 ## Eigene Befehle {#kendi}
 
-Im Reiter **Favoriten**: Auf **Befehl hinzufügen** klicken, Namen und Befehl eingeben. Der Befehl ist derselbe wie im Fenster Win + R: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Das Papierkorbsymbol entfernt den Befehl aus der Liste; das Programm selbst bleibt unberührt.
+Im Reiter **Favoriten** auf **Befehl hinzufügen** drücken, Name und Befehl eingeben. Der Befehl ist das, was Sie bei Win + R eintippen würden: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Der Papierkorb entfernt den Befehl aus der Liste, das Programm bleibt.
 
 ## Sprache und Design {#ayarlar}
 

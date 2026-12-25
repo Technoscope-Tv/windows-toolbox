@@ -23,6 +23,8 @@ Pencereyi kenarından çekerek büyütebilir ya da ekranı kaplatabilirsiniz; ka
 
 Her düğmenin sağ üst köşesinde bir yıldız vardır. Yıldıza tıklayınca düğme bu sekmede de görünür. Yeniden tıklayınca çıkar.
 
+Kendi eklediğiniz komutlar ve **Komut ekle** de bu sekmededir.
+
 ## Ses {#ses}
 
 | Düğme | Ne açar |
@@ -76,35 +78,40 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 
 ## Sağ Tık Menüsü {#klasor}
 
-Üstte **Eklediklerim**, **Görünenler** ve **Yeni listesi** düğmeleri bu sekmenin üç bölümüdür.
+Masaüstünün sağ tık menüsüyle ilgili her şey bu sekmededir. Üstteki üç düğme üç bölümü açar: **Eklediklerim**, **Görünenler** ve **Yeni listesi**. Sağdaki **ön izleme** menünün yaklaşık halini gösterir ve yerinde sabit durur.
 
-Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ tık menüsüne koyar.
+### Eklediklerim
+
+Sık açtığınız klasörleri, dosyaları ve programları menüye koyarsınız.
 
 1. **Klasör ekle** ya da **Dosya / program ekle**'ye basıp seçin.
 2. Masaüstünde boş bir yere sağ tıklayın: ekledikleriniz iki çizgi arasında görünür.
 
-- Kartın köşesindeki resim simgesiyle ayrı bir ikon verin: Windows simgeleri ya da kendi PNG, JPG, ICO, EXE dosyanız.
-- Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır.
+- **Sıralamak:** kartı mouse ile tutun, sürükleyin ve istediğiniz kartın üstüne bırakın.
+- **Ad:** kalem düğmesiyle menüde görünecek adı kendiniz verin.
+- **İkon:** resim düğmesiyle Windows simgesi ya da kendi PNG, JPG, ICO, EXE dosyanızı seçin.
+- **Çıkarmak:** çöp kutusu yalnız menüden çıkarır, hiçbir şeyi silmez.
+- En fazla 16 öğe eklenir. Menü program kapalıyken de çalışır.
 - Windows 11'de **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
-- Çöp kutusu simgesi yalnız menüden çıkarır, hiçbir şeyi silmez.
-- En fazla 16 öğe eklenir.
-
-Kartın sağ altındaki **oklar** girdiyi menüde yukarı ya da aşağı taşır.
 
 ## Sağ Tık Menüsü: Görünenler {#gizle}
 
-Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.
+Programların masaüstü sağ tık menüsüne eklediği girdiler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.
 
-- Üstte **Görünenler**, altta soluk çizilen **Gizliler** durur. Gizlediğiniz girdi aşağıya iner.
-- Liste yalnız masaüstü menüsünde gerçekten satırı olan girdileri ve sizin gizlediklerinizi gösterir.
-- Sağdaki **ön izleme**, masaüstünde sağ tıklayınca çıkacak menüyü yaklaşık olarak gösterir; bir şeyi gizleyince ya da ekleyince hemen değişir.
+- Üstte **Görünenler**, altta soluk çizilen **Gizliler** durur.
+- Liste yalnız menüde gerçekten satırı olan girdileri ve sizin gizlediklerinizi gösterir.
+- Bazı programlar gizlenince **Masaüstünü yenile**'ye basmak gerekir. Bunlar dosyaların sağ tık menüsünden de kalkar.
 - Hiçbir program silinmez; yalnız sizin kullanıcınız için gizlenir.
-- **Eklenti** türü girdiler (ekran kartı, arşiv programı gibi) için **Masaüstünü yenile**'ye basın. Bunlar dosyaların sağ tık menüsünden de kalkar.
 - Görünüm, Sırala, Yenile, Yapıştır gibi Windows'un kendi satırları kaldırılamaz.
 
 ## Sağ Tık Menüsü: Yeni listesi {#yeni}
 
-Masaüstünde sağ tık, **Yeni** altında çıkan türler. Karta tıklayınca gizlenir ve alttaki **Gizliler** bölümüne iner; yeniden tıklayınca geri gelir. Sağdaki ön izleme **Yeni** alt menüsünü gösterir. Çoğu satır için Windows yönetici izni sorar. Menü hemen değişmezse **Masaüstünü yenile**'ye basın. **Klasör** ve **Kısayol** kaldırılamaz. **Tür ekle** ile kendi türünüzü koyarsınız: uzantıyı yazın; isterseniz bir şablon dosya seçin, yeni dosya onun kopyası olur. Eklediklerinizi kartın çöp kutusu siler. Kalem düğmesiyle menüde görünecek adı kendiniz verirsiniz (klasör ve dosya kartlarında da). Bu ad, Dosya Gezgini'nin "Tür" sütununda da görünür.
+Masaüstünde sağ tık, **Yeni** altında çıkan türler. Ön izleme **Yeni** alt menüsünü gösterir.
+
+- **Gizlemek:** karta tıklayın; alttaki **Gizliler** bölümüne iner. Çoğu satır için Windows yönetici izni sorar.
+- **Tür ekle:** uzantıyı yazın, isterseniz şablon dosya seçin; yeni dosya onun kopyası olur. Eklediğinizi çöp kutusu siler.
+- **Ad:** kalem düğmesiyle kendi adınızı verin. Bu ad Dosya Gezgini'nin "Tür" sütununda da görünür. Boş bırakırsanız Windows'un adı döner.
+- **Klasör** ve **Kısayol** kaldırılamaz. Menü hemen değişmezse **Masaüstünü yenile**'ye basın.
 
 ## Kendi komutlarınız {#kendi}
 

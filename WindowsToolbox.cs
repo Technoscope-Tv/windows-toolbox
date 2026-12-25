@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.22.0.0")]
-[assembly: AssemblyFileVersion("1.22.0.0")]
+[assembly: AssemblyVersion("1.23.0.0")]
+[assembly: AssemblyFileVersion("1.23.0.0")]
 
 namespace Technoscope
 {
@@ -2009,6 +2009,10 @@ namespace Technoscope
                         }
                     }
                     finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(kokAdi, false); }
+                    var sira = new[] { "a", "b", "c" }.Select(x => new Klasor { Ad = x, Yol = x }).ToList();
+                    bool t1_ = AnaForm.SiraTasi(sira, "c", "a"); string s1_ = string.Join("", sira.Select(x => x.Ad));
+                    bool t2_ = AnaForm.SiraTasi(sira, "c", "b"); string s2_ = string.Join("", sira.Select(x => x.Ad));
+                    k(t1_ && s1_ == "cab" && t2_ && s2_ == "abc" && !AnaForm.SiraTasi(sira, "a", "a"), "sürükleyince sıra değişiyor (" + s1_ + " " + s2_ + ")");
                     k(true, "gerçek menü okunuyor (" + SagTik.Oku().Count + " girdi: " + string.Join(", ", SagTik.Oku().Select(o => o.Ad)) + ")");
                 }
                 finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
@@ -2199,7 +2203,6 @@ namespace Technoscope
         public Bitmap Gorsel; // doluysa yazı tipi işareti yerine bu çizilir
         public bool Pasif, Vurgu; // Pasif: gizli girdi, soluk çizilir
         public int Dugmeler = 1; // sağ üstteki küçük düğme sayısı
-        public int AltDugmeler; // sağ alttaki küçük düğme sayısı
         public Kart(int simge, string ad, string acik)
         {
             this.simge = simge; this.ad = ad; this.acik = acik;
@@ -2221,6 +2224,8 @@ namespace Technoscope
         }
 
         static Color Soluk { get { return Tema.Koyu ? Color.FromArgb(125, 130, 138) : Color.FromArgb(140, 145, 153); } }
+
+        public void Birak() { basili = false; uzerinde = false; Invalidate(true); }
 
         public Color Zemin
         {
@@ -2260,7 +2265,7 @@ namespace Technoscope
             else using (var f = new Font(SimgeYazisi, 17f))
                 TextRenderer.DrawText(g, char.ConvertFromUtf32(simge), f, new Rectangle(o(12), 0, o(38), Height), Pasif ? Soluk : Tema.Koyu ? Color.FromArgb(105, 180, 255) : Color.FromArgb(20, 110, 205), TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             using (var f = AdYazisi) TextRenderer.DrawText(g, ad, f, new Rectangle(o(58), o(13), Width - o(58 + 34 + 28 * (Dugmeler - 1)), o(24)), Pasif ? Soluk : Tema.Metin, b);
-            using (var f = AcikYazisi) TextRenderer.DrawText(g, acik, f, new Rectangle(o(58), o(37), Width - o(58 + 10 + 28 * AltDugmeler), o(20)), Pasif ? Soluk : Tema.Ikincil, b);
+            using (var f = AcikYazisi) TextRenderer.DrawText(g, acik, f, new Rectangle(o(58), o(37), Width - o(58 + 10), o(20)), Pasif ? Soluk : Tema.Ikincil, b);
         }
     }
 
@@ -2766,19 +2771,62 @@ namespace Technoscope
             BeginInvoke((Action)(() => Goster(secili)));
         }
 
-        void KlasorTasi(Klasor k, int adim)
+        // Kartı tutup başka bir kartın üstüne bırakınca o sıraya geçer
+        void Surukle(Kart kart, Klasor k)
+        {
+            Point ilk = Point.Empty; bool basildi = false;
+            kart.MouseDown += (o, e) => { basildi = e.Button == MouseButtons.Left; ilk = e.Location; };
+            kart.MouseUp += (o, e) => basildi = false;
+            kart.MouseMove += (o, e) =>
+            {
+                var d = SystemInformation.DragSize;
+                if (!basildi || e.Button != MouseButtons.Left || (Math.Abs(e.X - ilk.X) < d.Width && Math.Abs(e.Y - ilk.Y) < d.Height)) return;
+                basildi = false;
+                kart.DoDragDrop(new SurukleVerisi { Yol = k.Yol }, DragDropEffects.Move);
+                if (!kart.IsDisposed) kart.Birak();
+            };
+            Action<bool> vurgu = v => { kart.Vurgu = v; kart.Invalidate(true); };
+            DragEventHandler gir = (o, e) =>
+            {
+                var v = e.Data.GetData(typeof(SurukleVerisi)) as SurukleVerisi;
+                bool olur = v != null && v.Yol != k.Yol;
+                e.Effect = olur ? DragDropEffects.Move : DragDropEffects.None;
+                if (olur) vurgu(true);
+            };
+            DragEventHandler birak = (o, e) =>
+            {
+                var v = e.Data.GetData(typeof(SurukleVerisi)) as SurukleVerisi;
+                if (v != null) BeginInvoke((Action)(() => KlasorTasi(v.Yol, k.Yol)));
+            };
+            foreach (var c in new Control[] { kart }.Concat(kart.Controls.Cast<Control>()))
+            {
+                c.AllowDrop = true; c.DragEnter += gir; c.DragDrop += birak; c.DragLeave += (o, e) => vurgu(false);
+            }
+        }
+
+        class SurukleVerisi { public string Yol; }
+
+        // Sürüklenen girdi, bırakıldığı girdinin yerini alır; aradakiler kayar
+        public static bool SiraTasi(List<Klasor> l, string yol, string hedefYol)
+        {
+            int i = l.FindIndex(x => string.Equals(x.Yol, yol, StringComparison.OrdinalIgnoreCase));
+            int j = l.FindIndex(x => string.Equals(x.Yol, hedefYol, StringComparison.OrdinalIgnoreCase));
+            if (i < 0 || j < 0 || i == j) return false;
+            var t = l[i]; l.RemoveAt(i); l.Insert(j, t);
+            return true;
+        }
+
+        void KlasorTasi(string yol, string hedefYol)
         {
             try
             {
                 var l = KlasorMenu.Oku();
-                int i = l.FindIndex(x => string.Equals(x.Yol, k.Yol, StringComparison.OrdinalIgnoreCase)), j = i + adim;
-                if (i < 0 || j < 0 || j >= l.Count) return;
-                var t = l[i]; l[i] = l[j]; l[j] = t;
+                if (!SiraTasi(l, yol, hedefYol)) return;
                 KlasorMenu.Yaz(l);
                 Durum(Dil.T("Sıra değişti.", "Order changed.", "Reihenfolge geändert."));
+                Goster(secili);
             }
             catch (Exception e) { Durum(Dil.T("Sıra değiştirilemedi: ", "Could not change the order: ", "Reihenfolge nicht geändert: ") + e.Message); }
-            BeginInvoke((Action)(() => Goster(secili)));
         }
 
         void KlasorSil(Klasor k)
@@ -3022,19 +3070,7 @@ namespace Technoscope
                     adla.Click += (o, e) => KlasorAdlandir(klasor);
                     kart.Controls.Add(adla);
                     kart.Dugmeler = 3;
-                    int yeri = klasorler.IndexOf(k);
-                    foreach (var yon in new[] { -1, 1 })
-                    {
-                        if (yeri + yon < 0 || yeri + yon >= klasorler.Count) continue;
-                        int adim = yon;
-                        var ok = new MiniDugme { Simge = char.ConvertFromUtf32(yon < 0 ? 0xE74A : 0xE74B), Location = new Point(Kart.G - (yon < 0 ? 60 : 32), 40),
-                            AccessibleName = (yon < 0 ? Dil.T("Yukarı taşı: ", "Move up: ", "Nach oben: ") : Dil.T("Aşağı taşı: ", "Move down: ", "Nach unten: ")) + k.Ad };
-                        ok.Text = ok.AccessibleName;
-                        ipucu.SetToolTip(ok, yon < 0 ? Dil.T("Menüde yukarı taşı", "Move up in the menu", "Im Menü nach oben") : Dil.T("Menüde aşağı taşı", "Move down in the menu", "Im Menü nach unten"));
-                        ok.Click += (o, e) => KlasorTasi(klasor, adim);
-                        kart.Controls.Add(ok);
-                    }
-                    kart.AltDugmeler = 2;
+                    Surukle(kart, k);
                     ipucu.SetToolTip(kart, k.Yol);
                     kart.Click += (o, e) => Ac(klasor.Yol);
                     var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 32, 6), AccessibleName = Dil.T("Menüden çıkar: ", "Remove from menu: ", "Aus Menü entfernen: ") + k.Ad };
@@ -3055,9 +3091,9 @@ namespace Technoscope
                 }
                 p.Controls.Add(new Label
                 {
-                    Text = Dil.T("Buradakiler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
-                                 "These appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
-                                 "Diese Einträge stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
+                    Text = Dil.T("Sırayı değiştirmek için kartı mouse ile tutup sürükleyin. Buradakiler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
+                                 "Drag a card with the mouse to change the order. These appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
+                                 "Zum Sortieren eine Karte mit der Maus ziehen. Diese Einträge stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
                     Location = new Point(14, 48 + kaydir + (n + sutun - 1) / sutun * (Kart.Yk + 8) + 6), AutoSize = true, MaximumSize = new Size(sutun * (Kart.G + 10) - 10, 0), ForeColor = Tema.IkincilAcik, UseMnemonic = false
                 });
             }
