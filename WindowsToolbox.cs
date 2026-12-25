@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -26,8 +27,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace Technoscope
 {
@@ -231,7 +232,7 @@ namespace Technoscope
     // ================= Sağ tık klasörleri =================
     // Klasörleri masaüstünün sağ tık menüsüne alt menü açmadan, iki çizgi arasında tek grup olarak yazar (yalnız bu kullanıcı, yönetici izni gerekmez).
     // Liste kayıt defterinin kendisinde durur; program kapalıyken, hatta silinse de menü çalışır.
-    class Klasor { public string Ad, Yol; }
+    class Klasor { public string Ad, Yol, Simge = KlasorMenu.VarsayilanSimge; }
 
     static class KlasorMenu
     {
@@ -239,6 +240,7 @@ namespace Technoscope
         const string On = "TechnoscopeKlasor_"; // ardışık adlar menüde yan yana durur
         const string EskiAlt = "TechnoscopeKlasorler"; // v1.1'in "Klasörlerim" alt menüsü
         public const int EnCok = 16;
+        public const string VarsayilanSimge = "shell32.dll,3";
         public static List<Klasor> Ornek; // yalnız ekran görüntüsünde
 
         static List<Klasor> Coz(Microsoft.Win32.RegistryKey k, string on)
@@ -249,7 +251,7 @@ namespace Technoscope
                 using (var o = k.OpenSubKey(n))
                 {
                     var yol = o.GetValue("Klasor") as string;
-                    if (yol != null) l.Add(new Klasor { Ad = ((o.GetValue("MUIVerb") as string) ?? yol).Replace("&&", "&").Trim(), Yol = yol });
+                    if (yol != null) l.Add(new Klasor { Ad = ((o.GetValue("MUIVerb") as string) ?? yol).Replace("&&", "&").Trim(), Yol = yol, Simge = (o.GetValue("Icon") as string) ?? VarsayilanSimge });
                 }
             return l;
         }
@@ -297,7 +299,7 @@ namespace Technoscope
                     {
                         string ad = l[i].Ad.Replace("&", "&&");
                         o.SetValue("MUIVerb", ad.StartsWith("@") ? " " + ad : ad); // "@" ile başlayan yazı kaynak adresi sayılır
-                        o.SetValue("Icon", "shell32.dll,3");
+                        o.SetValue("Icon", l[i].Simge);
                         o.SetValue("Klasor", l[i].Yol);
                         if (i == 0) o.SetValue("SeparatorBefore", "");
                         if (i == adet - 1) o.SetValue("SeparatorAfter", "");
@@ -310,6 +312,108 @@ namespace Technoscope
         {
             string ad = Path.GetFileName(yol.TrimEnd('\\'));
             return string.IsNullOrEmpty(ad) ? yol : ad;
+        }
+    }
+
+    // ================= Klasör simgeleri =================
+    static class Simgeler
+    {
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int PickIconDlg(IntPtr sahip, StringBuilder yol, int uzunluk, ref int sira);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern uint ExtractIconEx(string dosya, int sira, IntPtr[] buyuk, IntPtr[] kucuk, uint adet);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+
+        public static string Depo { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "Ikonlar"); } }
+
+        // "dosya,sıra" yazısını ayırır; sıra yoksa 0
+        public static void Ayir(string simge, out string dosya, out int sira)
+        {
+            int v = simge.LastIndexOf(',');
+            sira = 0;
+            if (v > 0 && int.TryParse(simge.Substring(v + 1), out sira)) dosya = simge.Substring(0, v); else dosya = simge;
+            dosya = Environment.ExpandEnvironmentVariables(dosya.Trim('"'));
+        }
+
+        // Windows'un kendi simge seçme penceresi; vazgeçilirse null
+        public static string WindowsPenceresi(IntPtr sahip, string dosya = null)
+        {
+            var yol = new StringBuilder(dosya ?? Path.Combine(Environment.SystemDirectory, "imageres.dll"), 1024);
+            int sira = 0;
+            if (PickIconDlg(sahip, yol, yol.Capacity, ref sira) == 0) return null;
+            return Environment.ExpandEnvironmentVariables(yol.ToString()) + "," + sira;
+        }
+
+        // Seçilen dosyayı menüde kullanılacak simgeye çevirir. Resim ve ico dosyaları AppData'ya kopyalanır:
+        // asıl dosya taşınsa ya da silinse de menüdeki simge kalır.
+        public static string Dosyadan(string dosya, string depo)
+        {
+            string uz = Path.GetExtension(dosya).ToLowerInvariant();
+            if (uz == ".exe") return dosya + ",0";
+            byte[] veri;
+            if (uz == ".ico") veri = File.ReadAllBytes(dosya);
+            else using (var resim = Image.FromFile(dosya)) veri = IcoYap(resim);
+            Directory.CreateDirectory(depo);
+            // Ad içeriğe göre: aynı resim tek dosya olur, değişen resimde Windows'un simge önbelleği eskisini göstermez
+            string ad;
+            using (var md5 = System.Security.Cryptography.MD5.Create()) ad = BitConverter.ToString(md5.ComputeHash(veri)).Replace("-", "").Substring(0, 16) + ".ico";
+            string hedef = Path.Combine(depo, ad);
+            if (!File.Exists(hedef)) File.WriteAllBytes(hedef, veri);
+            return hedef + ",0";
+        }
+
+        static readonly int[] Boylar = { 16, 20, 24, 32, 40, 48, 64, 256 };
+
+        // Resmi oranını koruyarak kare bir .ico dosyasına çevirir (içinde PNG)
+        public static byte[] IcoYap(Image resim)
+        {
+            var parcalar = Boylar.Select(b =>
+            {
+                using (var bmp = Ciz(resim, b))
+                using (var m = new MemoryStream()) { bmp.Save(m, ImageFormat.Png); return m.ToArray(); }
+            }).ToList();
+            using (var ms = new MemoryStream())
+            using (var w = new BinaryWriter(ms))
+            {
+                w.Write((short)0); w.Write((short)1); w.Write((short)Boylar.Length);
+                int konum = 6 + 16 * Boylar.Length;
+                for (int i = 0; i < Boylar.Length; i++)
+                {
+                    byte b = (byte)(Boylar[i] == 256 ? 0 : Boylar[i]);
+                    w.Write(b); w.Write(b); w.Write((byte)0); w.Write((byte)0); w.Write((short)1); w.Write((short)32);
+                    w.Write(parcalar[i].Length); w.Write(konum);
+                    konum += parcalar[i].Length;
+                }
+                foreach (var p in parcalar) w.Write(p);
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        static Bitmap Ciz(Image resim, int boy)
+        {
+            var b = new Bitmap(boy, boy, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(b))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                float k = Math.Min(boy / (float)resim.Width, boy / (float)resim.Height);
+                float gen = resim.Width * k, yuk = resim.Height * k;
+                g.DrawImage(resim, (boy - gen) / 2, (boy - yuk) / 2, gen, yuk);
+            }
+            return b;
+        }
+
+        // Kartta göstermek için; okunamazsa null (kart klasör işaretini çizer)
+        public static Bitmap Resim(string simge)
+        {
+            try
+            {
+                string dosya; int sira; Ayir(simge, out dosya, out sira);
+                var buyuk = new IntPtr[1];
+                if (ExtractIconEx(dosya, sira, buyuk, null, 1) == 0 || buyuk[0] == IntPtr.Zero) return null;
+                try { using (var i = Icon.FromHandle(buyuk[0])) return i.ToBitmap(); }
+                finally { DestroyIcon(buyuk[0]); }
+            }
+            catch { return null; }
         }
     }
 
@@ -1121,6 +1225,26 @@ namespace Technoscope
                 }
                 finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
 
+                // Klasör simgeleri: resim .ico'ya çevrilir, menüde saklanır
+                string ikonKlasoru = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(ikonKlasoru);
+                    string png = Path.Combine(ikonKlasoru, "a.png");
+                    using (var b = new Bitmap(200, 100)) { using (var g = Graphics.FromImage(b)) g.Clear(Color.Red); b.Save(png, ImageFormat.Png); }
+                    string simge = Simgeler.Dosyadan(png, ikonKlasoru);
+                    using (var r = Simgeler.Resim(simge))
+                        k(simge.EndsWith(".ico,0") && r != null && r.GetPixel(r.Width / 2, r.Height / 2).R > 200 && r.GetPixel(r.Width / 2, 1).A == 0, "resimden menü simgesi");
+                    k(Simgeler.Dosyadan(png, ikonKlasoru) == simge, "aynı resim aynı simge dosyası");
+                    try
+                    {
+                        KlasorMenu.Yaz(new List<Klasor> { new Klasor { Ad = "x", Yol = @"C:\Windows", Simge = simge } }, deneme);
+                        k(KlasorMenu.Oku(deneme)[0].Simge == simge, "seçilen simge menüde saklanıyor");
+                    }
+                    finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
+                }
+                finally { try { Directory.Delete(ikonKlasoru, true); } catch { } }
+
                 // Kısayol adı masaüstünde iki satır olmalı: "Technoscope" / "Win Toolbox"; ikinci satır ilkinden geniş olmamalı
                 using (var f = new Font("Segoe UI", 9f))
                 {
@@ -1183,7 +1307,7 @@ namespace Technoscope
                 Ayar.Kapali = true;
                 Ayar.Koy("son", a.Length > 4 ? a[4] : "onarim");
                 Ayar.Koy("fav", "mikrofon\nhoparlor\nagkart\naygit\nwindows");
-                KlasorMenu.Ornek = new List<Klasor> { new Klasor { Ad = "Videos", Yol = @"D:\Videos" }, new Klasor { Ad = "Projects", Yol = @"D:\Projects" }, new Klasor { Ad = "Music", Yol = @"D:\Music" } };
+                KlasorMenu.Ornek = new List<Klasor> { new Klasor { Ad = "Videos", Yol = @"D:\Videos", Simge = Path.Combine(Environment.SystemDirectory, "imageres.dll") + ",18" }, new Klasor { Ad = "Projects", Yol = @"D:\Projects" }, new Klasor { Ad = "Music", Yol = @"D:\Music" } };
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var f = a.Length > 5 ? (Form)new Onay(Araclar.Liste.First(x => x.Id == a[5])) : new AnaForm())
@@ -1246,6 +1370,7 @@ namespace Technoscope
         static Font AcikYazisi { get { return new Font("Segoe UI", 9f); } }
 
         readonly int simge; readonly string ad, acik; bool uzerinde, basili;
+        public Bitmap Gorsel; // doluysa yazı tipi işareti yerine bu çizilir
         public Kart(int simge, string ad, string acik)
         {
             this.simge = simge; this.ad = ad; this.acik = acik;
@@ -1292,7 +1417,12 @@ namespace Technoscope
             }
             Func<float, int> o = x => (int)Math.Round(x * k);
             const TextFormatFlags b = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-            using (var f = new Font(SimgeYazisi, 17f))
+            if (Gorsel != null)
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(Gorsel, o(17), (Height - o(28)) / 2, o(28), o(28));
+            }
+            else using (var f = new Font(SimgeYazisi, 17f))
                 TextRenderer.DrawText(g, char.ConvertFromUtf32(simge), f, new Rectangle(o(12), 0, o(38), Height), Tema.Koyu ? Color.FromArgb(105, 180, 255) : Color.FromArgb(20, 110, 205), TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             using (var f = AdYazisi) TextRenderer.DrawText(g, ad, f, new Rectangle(o(58), o(13), Width - o(58 + 34), o(24)), Tema.Metin, b);
             using (var f = AcikYazisi) TextRenderer.DrawText(g, acik, f, new Rectangle(o(58), o(37), Width - o(58 + 10), o(20)), Tema.Ikincil, b);
@@ -1562,6 +1692,39 @@ namespace Technoscope
             }
         }
 
+        void SimgeMenusu(Klasor k, Control yanina)
+        {
+            var m = new ContextMenuStrip();
+            m.Items.Add(Dil.T("Windows simgelerinden seç…", "Choose from Windows icons…", "Aus Windows-Symbolen wählen…"), null, (o, e) => SimgeSec(k, () => Simgeler.WindowsPenceresi(Handle)));
+            m.Items.Add(Dil.T("Dosyadan seç (PNG, JPG, ICO, EXE, DLL)…", "Choose a file (PNG, JPG, ICO, EXE, DLL)…", "Datei wählen (PNG, JPG, ICO, EXE, DLL)…"), null, (o, e) => SimgeSec(k, DosyadanSimge));
+            m.Items.Add(Dil.T("Klasör simgesine dön", "Back to the folder icon", "Zurück zum Ordnersymbol"), null, (o, e) => SimgeSec(k, () => KlasorMenu.VarsayilanSimge));
+            m.Show(yanina, new Point(0, yanina.Height));
+        }
+
+        string DosyadanSimge()
+        {
+            using (var f = new OpenFileDialog { Title = Dil.T("Simge olacak dosyayı seçin", "Choose the file to use as the icon", "Datei für das Symbol wählen"), Filter = Dil.T("Resim ve simge", "Pictures and icons", "Bilder und Symbole") + "|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe;*.dll" })
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) return null;
+                return f.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? Simgeler.WindowsPenceresi(Handle, f.FileName) : Simgeler.Dosyadan(f.FileName, Simgeler.Depo);
+            }
+        }
+
+        void SimgeSec(Klasor k, Func<string> sec)
+        {
+            try
+            {
+                string simge = sec();
+                if (simge == null) return;
+                var l = KlasorMenu.Oku();
+                foreach (var x in l.Where(x => string.Equals(x.Yol, k.Yol, StringComparison.OrdinalIgnoreCase))) x.Simge = simge;
+                KlasorMenu.Yaz(l);
+                Durum(Dil.T("Simge değişti.", "The icon was changed.", "Das Symbol wurde geändert."));
+            }
+            catch (Exception e) { Durum(Dil.T("Simge alınamadı: ", "Could not use that icon: ", "Symbol konnte nicht übernommen werden: ") + e.Message); }
+            BeginInvoke((Action)(() => Goster(secili)));
+        }
+
         void KlasorSil(Klasor k)
         {
             try
@@ -1615,7 +1778,13 @@ namespace Technoscope
                 foreach (var k in klasorler)
                 {
                     var klasor = k;
-                    var kart = new Kart(0xE8B7, k.Ad, k.Yol) { Location = yer() };
+                    var kart = new Kart(0xE8B7, k.Ad, k.Yol) { Location = yer(), Gorsel = Simgeler.Resim(k.Simge) };
+                    var degistir = new MiniDugme { Simge = char.ConvertFromUtf32(0xEB9F), Location = new Point(Kart.G - 60, 6), AccessibleName = Dil.T("Simge seç: ", "Choose icon: ", "Symbol wählen: ") + k.Ad };
+                    degistir.Text = degistir.AccessibleName;
+                    ipucu.SetToolTip(degistir, Dil.T("Simgeyi değiştir", "Change the icon", "Symbol ändern"));
+                    var secilen = k;
+                    degistir.Click += (o, e) => SimgeMenusu(secilen, degistir);
+                    kart.Controls.Add(degistir);
                     ipucu.SetToolTip(kart, k.Yol);
                     kart.Click += (o, e) => Ac(klasor.Yol);
                     var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 32, 6), AccessibleName = Dil.T("Menüden çıkar: ", "Remove from menu: ", "Aus Menü entfernen: ") + k.Ad };

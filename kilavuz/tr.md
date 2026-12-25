@@ -79,6 +79,7 @@ Sık açtığınız klasörleri masaüstünün sağ tık menüsüne koyar.
 1. **Klasör ekle**'ye basıp klasörü seçin.
 2. Masaüstünde boş bir yere sağ tıklayın: klasörleriniz iki çizgi arasında doğrudan görünür.
 
+- Kartın köşesindeki resim simgesiyle klasöre ayrı bir ikon verin: Windows simgeleri ya da kendi PNG, JPG, ICO, EXE dosyanız. Resimler `%AppData%\Technoscope\Ikonlar` içine kopyalanır.
 - Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır. Yönetici izni istemez.
 - Windows 11'de klasörler **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
 - Çöp kutusu simgesi klasörü yalnız menüden çıkarır, klasörü silmez.

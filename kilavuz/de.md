@@ -79,6 +79,7 @@ Legt häufig geöffnete Ordner in das Rechtsklick-Menü des Desktops.
 1. **Ordner hinzufügen** drücken und den Ordner wählen.
 2. Auf eine freie Stelle des Desktops rechtsklicken: die Ordner stehen direkt im Menü, zwischen zwei Linien.
 
+- Mit dem Bild-Symbol auf einer Karte bekommt der Ordner ein eigenes Symbol: ein Windows-Symbol oder eine eigene PNG-, JPG-, ICO- oder EXE-Datei. Bilder werden nach `%AppData%\Technoscope\Ikonlar` kopiert.
 - Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm. Keine Administratorrechte nötig.
 - Unter Windows 11 liegen die Ordner unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet dieses Menü direkt.
 - Das Papierkorb-Symbol entfernt den Ordner nur aus dem Menü, gelöscht wird er nicht.

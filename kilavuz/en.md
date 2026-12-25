@@ -79,6 +79,7 @@ Puts the folders you open often into the desktop right-click menu.
 1. Press **Add folder** and choose the folder.
 2. Right-click an empty spot on the desktop: your folders are listed directly, between two lines.
 
+- The picture button on a card gives that folder its own icon: a Windows icon or your own PNG, JPG, ICO or EXE file. Pictures are copied into `%AppData%\Technoscope\Ikonlar`.
 - The menu is written to the Windows registry, so it works with the program closed. No administrator rights needed.
 - On Windows 11 the folders are under **Show more options**; **Shift + right-click** opens that menu directly.
 - The bin icon only removes the folder from the menu; the folder is not deleted.
