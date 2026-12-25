@@ -27,8 +27,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace Technoscope
 {
@@ -174,6 +174,7 @@ namespace Technoscope
                 case "ekran": return Dil.T("Ekran ve Dil", "Display & Language", "Anzeige & Sprache");
                 case "sistem": return Dil.T("Sistem", "System", "System");
                 case "onarim": return Dil.T("Onarım", "Repair", "Reparatur");
+                case "gizle": return Dil.T("Sağ Tıkta Görünenler", "Shown in Right-click", "Im Rechtsklick sichtbar");
                 case "klasor": return Dil.T("Sağ Tık Menüsü", "Right-click Menu", "Rechtsklick-Menü");
                 default: return Dil.T("Kendi Komutlarım", "My Commands", "Meine Befehle");
             }
@@ -320,6 +321,127 @@ namespace Technoscope
             if (File.Exists(yol)) return Path.GetFileNameWithoutExtension(yol);
             string ad = Path.GetFileName(yol.TrimEnd('\\'));
             return string.IsNullOrEmpty(ad) ? yol : ad;
+        }
+    }
+
+    // ================= Sağ tıkta görünenler =================
+    // Masaüstünün sağ tık menüsüne programların eklediği girdileri listeler ve gizler. Yalnız HKCU'ya yazar, hiçbir şey silinmez:
+    // komut girdisine "LegacyDisable" eklenir, eklenti (shellex) ise Windows'un "Blocked" listesine yazılır. Geri açınca ikisi de kalkar.
+    class MenuOgesi
+    {
+        public string Ad;
+        public bool Gizli, Eklenti;
+        public readonly List<string> Hedefler = new List<string>(); // komutta sınıf anahtarı yolu, eklentide CLSID
+    }
+
+    static class SagTik
+    {
+        const string Siniflar = @"Software\Classes\";
+        const string Engelli = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
+        const string Izimiz = "TechnoscopeGizli";
+        static readonly string[] Yerler = { @"DesktopBackground\Shell", @"Directory\Background\shell" };
+        static readonly string[] EklentiYerleri = { @"DesktopBackground\shellex\ContextMenuHandlers", @"Directory\Background\shellex\ContextMenuHandlers" };
+
+        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int SHLoadIndirectString(string kaynak, StringBuilder cikti, int uzunluk, IntPtr ayrilmis);
+
+        static IEnumerable<string> AltAdlar(Microsoft.Win32.RegistryKey kok, string yol)
+        {
+            try { using (var k = kok.OpenSubKey(yol)) return k == null ? new string[0] : k.GetSubKeyNames(); }
+            catch { return new string[0]; }
+        }
+
+        static string Deger(Microsoft.Win32.RegistryKey kok, string yol, string ad)
+        {
+            try { using (var k = kok.OpenSubKey(yol)) return k == null ? null : k.GetValue(ad) as string; }
+            catch { return null; }
+        }
+
+        static bool Var(Microsoft.Win32.RegistryKey kok, string yol, string ad)
+        {
+            try { using (var k = kok.OpenSubKey(yol)) return k != null && k.GetValue(ad) != null; }
+            catch { return false; }
+        }
+
+        static string Duzelt(string ad)
+        {
+            if (string.IsNullOrEmpty(ad)) return null;
+            if (ad.StartsWith("@"))
+            {
+                var sb = new StringBuilder(512);
+                try { if (SHLoadIndirectString(ad, sb, sb.Capacity, IntPtr.Zero) != 0) return null; } catch { return null; }
+                ad = sb.ToString();
+            }
+            ad = ad.Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&").Trim();
+            return ad == "" ? null : ad;
+        }
+
+        public static List<MenuOgesi> Oku(Microsoft.Win32.RegistryKey lm = null, Microsoft.Win32.RegistryKey cu = null)
+        {
+            lm = lm ?? Microsoft.Win32.Registry.LocalMachine; cu = cu ?? Microsoft.Win32.Registry.CurrentUser;
+            var l = new List<MenuOgesi>();
+            Action<string, bool, bool, string> ekle = (ad, gizli, eklenti, hedef) =>
+            {
+                var o = l.FirstOrDefault(x => x.Eklenti == eklenti && x.Ad == ad);
+                if (o == null) l.Add(o = new MenuOgesi { Ad = ad, Eklenti = eklenti });
+                if (!o.Hedefler.Contains(hedef)) o.Hedefler.Add(hedef);
+                o.Gizli |= gizli;
+            };
+
+            foreach (var yer in Yerler)
+                foreach (var n in AltAdlar(lm, Siniflar + yer).Union(AltAdlar(cu, Siniflar + yer), StringComparer.OrdinalIgnoreCase))
+                {
+                    if (n.StartsWith("Technoscope", StringComparison.OrdinalIgnoreCase)) continue; // bizim klasörler kendi sekmesinde
+                    string yol = Siniflar + yer + @"\" + n;
+                    bool gizli = Var(cu, yol, Izimiz);
+                    // Zaten görünmeyenler (başkasının kapattığı ya da yalnız Shift ile çıkan) listelenmez
+                    if (!gizli && new[] { "LegacyDisable", "ProgrammaticAccessOnly", "Extended" }.Any(v => Var(cu, yol, v) || Var(lm, yol, v))) continue;
+                    var ad = Duzelt(Deger(cu, yol, "MUIVerb")) ?? Duzelt(Deger(lm, yol, "MUIVerb")) ?? Duzelt(Deger(cu, yol, null)) ?? Duzelt(Deger(lm, yol, null)) ?? n;
+                    ekle(ad, gizli, false, yer + @"\" + n);
+                }
+
+            foreach (var yer in EklentiYerleri)
+                foreach (var n in AltAdlar(lm, Siniflar + yer).Union(AltAdlar(cu, Siniflar + yer), StringComparer.OrdinalIgnoreCase))
+                {
+                    string yol = Siniflar + yer + @"\" + n;
+                    Guid g;
+                    if (!Guid.TryParse(Deger(cu, yol, null) ?? Deger(lm, yol, null), out g) && !Guid.TryParse(n, out g)) continue;
+                    string clsid = g.ToString("B").ToUpperInvariant();
+                    if (Var(lm, Engelli, clsid)) continue;
+                    Guid x;
+                    var ad = !Guid.TryParse(n, out x) ? n : Duzelt(Deger(cu, Siniflar + @"CLSID\" + clsid, null) ?? Deger(lm, Siniflar + @"CLSID\" + clsid, null)) ?? n;
+                    if (ad == "New") ad = Dil.T("Yeni", "New", "Neu");
+                    ekle(ad, Var(cu, Engelli, clsid), true, clsid);
+                }
+            return l.OrderBy(o => o.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        public static void Gizle(MenuOgesi o, bool gizle, Microsoft.Win32.RegistryKey cu = null)
+        {
+            cu = cu ?? Microsoft.Win32.Registry.CurrentUser;
+            foreach (var h in o.Hedefler)
+            {
+                if (o.Eklenti)
+                {
+                    using (var k = cu.CreateSubKey(Engelli))
+                        if (gizle) k.SetValue(h, "Technoscope Windows Kokpit"); else k.DeleteValue(h, false);
+                    continue;
+                }
+                string yol = Siniflar + h;
+                if (gizle)
+                {
+                    bool yeni; using (var e = cu.OpenSubKey(yol)) yeni = e == null;
+                    using (var k = cu.CreateSubKey(yol)) { k.SetValue(Izimiz, yeni ? "yeni" : "var"); k.SetValue("LegacyDisable", ""); }
+                    continue;
+                }
+                bool bizim;
+                using (var k = cu.OpenSubKey(yol, true))
+                {
+                    if (k == null) continue;
+                    bizim = (k.GetValue(Izimiz) as string) == "yeni" && k.SubKeyCount == 0;
+                    k.DeleteValue("LegacyDisable", false); k.DeleteValue(Izimiz, false);
+                }
+                if (bizim) cu.DeleteSubKey(yol, false); // anahtarı biz açmıştık
+            }
         }
     }
 
@@ -1284,6 +1406,27 @@ namespace Technoscope
                 }
                 finally { try { File.Delete(belge); Directory.Delete(simgeler, true); } catch { } }
 
+                // Sağ tıkta gizleme: sahte "bilgisayar" ve "kullanıcı" anahtarlarında
+                try
+                {
+                    using (var lm = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\lm"))
+                    using (var cu = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\cu"))
+                    {
+                        using (var x = lm.CreateSubKey(@"Software\Classes\Directory\Background\shell\ornek")) x.SetValue("", "Örnek &Araç");
+                        using (var x = lm.CreateSubKey(@"Software\Classes\Directory\Background\shellex\ContextMenuHandlers\Eklenti")) x.SetValue("", "{11111111-2222-3333-4444-555555555555}");
+                        var ogeler = SagTik.Oku(lm, cu);
+                        k(ogeler.Count == 2 && ogeler.Any(o => o.Ad == "Örnek Araç" && !o.Gizli) && ogeler.Any(o => o.Ad == "Eklenti" && o.Eklenti), "sağ tık girdileri okunuyor");
+                        foreach (var o in ogeler) SagTik.Gizle(o, true, cu);
+                        var gizli = SagTik.Oku(lm, cu);
+                        k(gizli.Count == 2 && gizli.All(o => o.Gizli), "sağ tık girdileri gizleniyor");
+                        foreach (var o in gizli) SagTik.Gizle(o, false, cu);
+                        using (var kalan = cu.OpenSubKey(@"Software\Classes\Directory\Background\shell\ornek"))
+                            k(kalan == null && SagTik.Oku(lm, cu).All(o => !o.Gizli), "geri açınca iz kalmıyor");
+                    }
+                    k(true, "gerçek menü okunuyor (" + SagTik.Oku().Count + " girdi: " + string.Join(", ", SagTik.Oku().Select(o => o.Ad)) + ")");
+                }
+                finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
+
                 // Kısayol adı masaüstünde iki satır: "Windows" / "Kokpit"
                 k(Kisayol.Ad == "Windows Kokpit", "kısayol adı");
 
@@ -1304,7 +1447,7 @@ namespace Technoscope
                 {
                     var kmd = Kilavuz.Md(kod);
                     var html = kmd == null ? "" : Kilavuz.Html(kmd);
-                    var yok = new[] { "baslangic", "kurulum", "fav", "ses", "ag", "ekran", "sistem", "onarim", "klasor", "kendi", "ayarlar", "guncelleme" }.Where(x => !html.Contains("id=\"" + x + "\"")).ToList();
+                    var yok = new[] { "baslangic", "kurulum", "fav", "ses", "ag", "ekran", "sistem", "onarim", "klasor", "gizle", "kendi", "ayarlar", "guncelleme" }.Where(x => !html.Contains("id=\"" + x + "\"")).ToList();
                     k(kmd != null && yok.Count == 0, "Kılavuz gömülü (" + kod + ") " + string.Join(",", yok));
                 }
 
@@ -1542,7 +1685,7 @@ namespace Technoscope
         internal static readonly string AyarDosyasi = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "WindowsToolbox.txt");
         public static string Baslik { get { return "Technoscope Windows Kokpit"; } }
-        public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "klasor", "kendi" }).ToArray();
+        public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "klasor", "gizle", "kendi" }).ToArray();
 
         const string YouTubeAdres = "https://www.youtube.com/@Technoscope_Tv";
         const string InstagramAdres = "https://www.instagram.com/technoscope_tv/";
@@ -1784,6 +1927,18 @@ namespace Technoscope
             BeginInvoke((Action)(() => Goster(secili)));
         }
 
+        void Degistir(MenuOgesi oge)
+        {
+            try
+            {
+                SagTik.Gizle(oge, !oge.Gizli);
+                Durum(string.Format(oge.Gizli ? Dil.T("{0} artık görünüyor.", "{0} is shown again.", "{0} ist wieder sichtbar.") : Dil.T("{0} gizlendi.", "{0} is hidden.", "{0} ist ausgeblendet."), oge.Ad) +
+                      (oge.Eklenti ? " " + Dil.T("Görmek için masaüstünü yenileyin.", "Refresh the desktop to see it.", "Zum Anzeigen den Desktop neu laden.") : ""));
+            }
+            catch (Exception e) { Durum(Dil.T("Değiştirilemedi: ", "Could not change: ", "Ändern fehlgeschlagen: ") + e.Message); }
+            BeginInvoke((Action)(() => Goster(secili)));
+        }
+
         // ---------- Sekmeler ----------
         Panel Kur(string s)
         {
@@ -1817,6 +1972,28 @@ namespace Technoscope
                     kart.Controls.Add(sil);
                 }
                 p.Controls.Add(kart);
+            }
+            if (s == "gizle")
+            {
+                var ogeler = SagTik.Oku();
+                foreach (var og in ogeler)
+                {
+                    var oge = og;
+                    var kart = new Kart(og.Gizli ? 0xED1A : 0xE7B3, og.Ad, og.Gizli ? Dil.T("Gizli · göstermek için tıklayın", "Hidden · click to show", "Ausgeblendet · Klick zeigt") : Dil.T("Görünüyor · gizlemek için tıklayın", "Shown · click to hide", "Sichtbar · Klick blendet aus")) { Location = yer() };
+                    ipucu.SetToolTip(kart, og.Ad);
+                    kart.Click += (o, e) => Degistir(oge);
+                    p.Controls.Add(kart);
+                }
+                var yenile = new Kart(0xE72C, Dil.T("Masaüstünü yenile", "Refresh the desktop", "Desktop neu laden"), Dil.T("Eklenti değişiklikleri için", "Needed for add-on changes", "Nötig nach Add-on-Änderungen")) { Location = yer() };
+                yenile.Click += (o, e) => Bas(Araclar.Liste.First(x => x.Id == "masaustu"));
+                p.Controls.Add(yenile);
+                p.Controls.Add(new Label
+                {
+                    Text = Dil.T("Gizlemek hiçbir programı silmez; istediğiniz an geri açarsınız. Görünüm, Sırala, Yenile ve Yapıştır Windows'un kendisinindir, kaldırılamaz.\nBir program eklentisini gizlemek onu dosyaların sağ tık menüsünden de kaldırır.",
+                                 "Hiding removes no program and can be undone at any time. View, Sort by, Refresh and Paste belong to Windows and cannot be removed.\nHiding a program add-on also removes it from the right-click menu of files.",
+                                 "Ausblenden löscht kein Programm und lässt sich jederzeit zurücknehmen. Ansicht, Sortieren, Aktualisieren und Einfügen gehören zu Windows.\nEin ausgeblendetes Add-on verschwindet auch aus dem Rechtsklick-Menü von Dateien."),
+                    Location = new Point(14, 48 + (n + 1) / 2 * (Kart.Yk + 8) + 6), Size = new Size(672, 80), ForeColor = Tema.IkincilAcik, UseMnemonic = false
+                });
             }
             if (s == "klasor")
             {
@@ -1865,7 +2042,7 @@ namespace Technoscope
             }
             if (s == "fav" && n == 0)
                 p.Controls.Add(new Label { Text = Dil.T("Henüz yıldızlı yok. Bir düğmenin köşesindeki yıldıza tıklayın, burada görünsün.", "Nothing starred yet. Click the star in the corner of a button and it appears here.", "Noch nichts markiert. Klicken Sie auf den Stern in der Ecke eines Knopfes, dann erscheint er hier."), Location = new Point(14, 52), Size = new Size(670, 48), ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 10f) });
-            p.Height = Math.Max(110, 48 + (n + 1) / 2 * (Kart.Yk + 8) + (s == "klasor" ? 74 : 4));
+            p.Height = Math.Max(110, 48 + (n + 1) / 2 * (Kart.Yk + 8) + (s == "klasor" ? 74 : s == "gizle" ? 92 : 4));
             return p;
         }
 

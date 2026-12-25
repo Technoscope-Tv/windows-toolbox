@@ -85,6 +85,14 @@ Puts the folders, files and programs you open often into the desktop right-click
 - The bin icon only removes the item from the menu; nothing is deleted.
 - Up to 16 items.
 
+## Shown in Right-click {#gizle}
+
+Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
+
+- No program is removed; entries are hidden for your user only.
+- For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
+- Windows' own lines such as View, Sort by, Refresh and Paste cannot be removed.
+
 ## My Commands {#kendi}
 
 Click **Add command** and enter a name and a command. The command is the same as you would type in the Win + R window: a program (`notepad`), the path of a file or folder, or a web address. The bin icon removes the command from the list; the program itself is not touched.

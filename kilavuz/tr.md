@@ -85,6 +85,14 @@ Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ 
 - Çöp kutusu simgesi yalnız menüden çıkarır, hiçbir şeyi silmez.
 - En fazla 16 öğe eklenir.
 
+## Sağ Tıkta Görünenler {#gizle}
+
+Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.
+
+- Hiçbir program silinmez; yalnız sizin kullanıcınız için gizlenir.
+- **Eklenti** türü girdiler (ekran kartı, arşiv programı gibi) için **Masaüstünü yenile**'ye basın. Bunlar dosyaların sağ tık menüsünden de kalkar.
+- Görünüm, Sırala, Yenile, Yapıştır gibi Windows'un kendi satırları kaldırılamaz.
+
 ## Kendi Komutlarım {#kendi}
 
 **Komut ekle**'ye basın, bir ad ve komut yazın. Komut, Win + R penceresine yazdığınızın aynısıdır: bir program (`notepad`), bir dosya ya da klasör yolu, bir web adresi olabilir. Çöp kutusu simgesi komutu listeden siler, programın kendisine dokunmaz.

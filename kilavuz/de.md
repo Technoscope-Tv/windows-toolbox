@@ -85,6 +85,14 @@ Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü d
 - Das Papierkorb-Symbol entfernt nur den Menüeintrag, gelöscht wird nichts.
 - Höchstens 16 Einträge.
 
+## Im Rechtsklick sichtbar {#gizle}
+
+Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
+
+- Kein Programm wird gelöscht; ausgeblendet wird nur für Ihren Benutzer.
+- Bei Add-on-Einträgen (Grafikkarte, Packprogramme usw.) **Desktop neu laden** drücken. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.
+- Eigene Zeilen von Windows wie Ansicht, Sortieren, Aktualisieren und Einfügen lassen sich nicht entfernen.
+
 ## Meine Befehle {#kendi}
 
 Auf **Befehl hinzufügen** klicken, Namen und Befehl eingeben. Der Befehl ist derselbe wie im Fenster Win + R: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Das Papierkorbsymbol entfernt den Befehl aus der Liste; das Programm selbst bleibt unberührt.

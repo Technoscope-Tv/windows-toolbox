@@ -44,7 +44,7 @@ jobs:
         continue-on-error: true
         run: |
           New-Item -ItemType Directory -Force ekran | Out-Null
-          foreach ($a in "onarim","ses","sistem","klasor") { foreach ($d in "tr","en","de") { foreach ($t in "acik","koyu") {
+          foreach ($a in "onarim","ses","sistem","klasor","gizle") { foreach ($d in "tr","en","de") { foreach ($t in "acik","koyu") {
             $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\$a-$d-$t.png",$d,$t,$a -Wait -PassThru
             "$a-$d-$t.png: $($p.ExitCode)"
           } } }
