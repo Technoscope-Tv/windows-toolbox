@@ -91,7 +91,7 @@ Puts the folders, files and programs you open often into the desktop right-click
 
 Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
 
-- The page has three parts: desktop right-click, **folder and file right-click** (Open with Code, archive tools and so on) and the "New" list.
+- The **preview** on the right shows roughly what the desktop right-click menu will look like; it changes as soon as you hide or add something.
 - Below it is **The "New" list**: hide or show each type under right-click, **New**. Most need administrator permission; then press **Refresh the desktop**.
 - No program is removed; entries are hidden for your user only.
 - For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
