@@ -25,8 +25,8 @@ public static class M {
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint i, StringBuilder s, int n, uint f);
  public static string[] Run() {
   var l = new List<string>(); IShellFolder d; SHGetDesktopFolder(out d);
-  var w = new System.Windows.Forms.Form(); var iid = typeof(IContextMenu2).GUID; object o; d.CreateViewObject(w.Handle, ref iid, out o);
-  var cm = (IContextMenu2)o; var m = CreatePopupMenu(); cm.QueryContextMenu(m, 0, 1, 0x7FFF, 0);
+  var w = new System.Windows.Forms.Form(); var iid = new Guid("000214E4-0000-0000-C000-000000000046"); object o; d.CreateViewObject(w.Handle, ref iid, out o);
+  if (o == null) return new[]{"menu yok " + w.Handle}; var cm = (IContextMenu2)o; var m = CreatePopupMenu(); cm.QueryContextMenu(m, 0, 1, 0x7FFF, 0);
   for (int i = 0; i < GetMenuItemCount(m); i++) {
    var s = new StringBuilder(256); GetMenuString(m, (uint)i, s, 256, 0x400); var sub = GetSubMenu(m, i);
    l.Add("UST " + s);
@@ -37,4 +37,4 @@ public static class M {
  }
 }
 '@
-"--- 1"; [M]::Run(); Start-Sleep 5; "--- 2"; [M]::Run()
+try { "--- 1"; [M]::Run(); Start-Sleep 5; "--- 2"; [M]::Run() } catch { $_.Exception.ToString() }
