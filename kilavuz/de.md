@@ -94,10 +94,13 @@ Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt ha
 - Oben stehen die **sichtbaren** Einträge, darunter blass die **ausgeblendeten**. Was Sie ausblenden, rutscht nach unten.
 - Die Liste zeigt nur Einträge, die im Desktop-Menü wirklich eine Zeile haben, und die von Ihnen ausgeblendeten.
 - Die **Vorschau** rechts zeigt ungefähr das Rechtsklick-Menü des Desktops; sie ändert sich sofort beim Ausblenden oder Hinzufügen.
-- Darunter steht **Die Liste "Neu"**: jeden Typ unter Rechtsklick, **Neu**, einzeln ausblenden oder zeigen. Meist sind Administratorrechte nötig; danach **Desktop neu laden**.
 - Kein Programm wird gelöscht; ausgeblendet wird nur für Ihren Benutzer.
 - Bei Add-on-Einträgen (Grafikkarte, Packprogramme usw.) **Desktop neu laden** drücken. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.
 - Eigene Zeilen von Windows wie Ansicht, Sortieren, Aktualisieren und Einfügen lassen sich nicht entfernen.
+
+## Die Liste "Neu" {#yeni}
+
+Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Ein Klick auf die Karte blendet aus (sie rutscht nach **Ausgeblendet**), ein weiterer holt sie zurück. Die Vorschau rechts zeigt das Untermenü **Neu**. Für die meisten Zeilen fragt Windows nach Administratorrechten. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken. **Ordner** und **Verknüpfung** lassen sich nicht entfernen.
 
 ## Meine Befehle {#kendi}
 

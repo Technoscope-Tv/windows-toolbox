@@ -94,10 +94,13 @@ Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Kart
 - Üstte **Görünenler**, altta soluk çizilen **Gizliler** durur. Gizlediğiniz girdi aşağıya iner.
 - Liste yalnız masaüstü menüsünde gerçekten satırı olan girdileri ve sizin gizlediklerinizi gösterir.
 - Sağdaki **ön izleme**, masaüstünde sağ tıklayınca çıkacak menüyü yaklaşık olarak gösterir; bir şeyi gizleyince ya da ekleyince hemen değişir.
-- Aynı sekmenin altında **"Yeni" listesi** vardır: masaüstünde sağ tık, **Yeni** altında çıkan türleri tek tek gizleyip açarsınız. Çoğu için Windows yönetici izni sorar; sonra **Masaüstünü yenile**'ye basın.
 - Hiçbir program silinmez; yalnız sizin kullanıcınız için gizlenir.
 - **Eklenti** türü girdiler (ekran kartı, arşiv programı gibi) için **Masaüstünü yenile**'ye basın. Bunlar dosyaların sağ tık menüsünden de kalkar.
 - Görünüm, Sırala, Yenile, Yapıştır gibi Windows'un kendi satırları kaldırılamaz.
+
+## "Yeni" Listesi {#yeni}
+
+Masaüstünde sağ tık, **Yeni** altında çıkan türler. Karta tıklayınca gizlenir ve alttaki **Gizliler** bölümüne iner; yeniden tıklayınca geri gelir. Sağdaki ön izleme **Yeni** alt menüsünü gösterir. Çoğu satır için Windows yönetici izni sorar. Menü hemen değişmezse **Masaüstünü yenile**'ye basın. **Klasör** ve **Kısayol** kaldırılamaz.
 
 ## Kendi Komutlarım {#kendi}
 

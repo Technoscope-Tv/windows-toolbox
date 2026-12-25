@@ -94,10 +94,13 @@ Lists the entries programs added to the desktop right-click menu. Click a card t
 - **Shown** entries are at the top, the dimmed **Hidden** ones below. What you hide moves down.
 - The list shows only entries that really have a line in the desktop menu, plus the ones you hid.
 - The **preview** on the right shows roughly what the desktop right-click menu will look like; it changes as soon as you hide or add something.
-- Below it is **The "New" list**: hide or show each type under right-click, **New**. Most need administrator permission; then press **Refresh the desktop**.
 - No program is removed; entries are hidden for your user only.
 - For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
 - Windows' own lines such as View, Sort by, Refresh and Paste cannot be removed.
+
+## The "New" List {#yeni}
+
+The types under **New** when you right-click the desktop. Click a card to hide it (it moves to **Hidden** below), click again to bring it back. The preview on the right shows the **New** submenu. Windows asks for administrator permission for most lines. If the menu does not change at once, press **Refresh the desktop**. **Folder** and **Shortcut** cannot be removed.
 
 ## My Commands {#kendi}
 
