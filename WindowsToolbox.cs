@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.16.0.0")]
-[assembly: AssemblyFileVersion("1.16.0.0")]
+[assembly: AssemblyVersion("1.17.0.0")]
+[assembly: AssemblyFileVersion("1.17.0.0")]
 
 namespace Technoscope
 {
@@ -2290,7 +2290,7 @@ namespace Technoscope
         }
 
         static List<string> YeniAcilan() { return Ayar.Al("yeniAcilan", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).ToList(); }
-        static List<YeniOgesi> YeniListesi() { return YeniMenu.Suz(YeniMenu.Oku(), YeniMenu.Onbellek(), YeniAcilan()); }
+        static List<YeniOgesi> YeniListesi() { return YeniMenu.Suz(YeniMenu.Oku(), YeniMenu.Onbellek(), YeniAcilan()).Where(x => x.Gizli || !x.Yol.Equals(".lnk", StringComparison.OrdinalIgnoreCase)).ToList(); } // .lnk, menüdeki sabit "Kısayol" satırıdır
 
         void OnizlemeCiz()
         {
