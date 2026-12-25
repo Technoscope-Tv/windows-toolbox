@@ -72,18 +72,18 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 - Son 24 saatte oluşan ya da değişen dosyalar ve o an kullanılan dosyalar kalır.
 - **İndirilenler klasörüne, belgelere, tarayıcı geçmişine ve şifrelere dokunmaz.**
 
-## Sağ Tık Klasörleri {#klasor}
+## Sağ Tık Menüsü {#klasor}
 
-Sık açtığınız klasörleri masaüstünün sağ tık menüsüne koyar.
+Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ tık menüsüne koyar.
 
-1. **Klasör ekle**'ye basıp klasörü seçin.
-2. Masaüstünde boş bir yere sağ tıklayın: klasörleriniz iki çizgi arasında doğrudan görünür.
+1. **Klasör ekle** ya da **Dosya / program ekle**'ye basıp seçin. Komut İstemi için hazır seçenek vardır.
+2. Masaüstünde boş bir yere sağ tıklayın: ekledikleriniz iki çizgi arasında görünür.
 
-- Kartın köşesindeki resim simgesiyle klasöre ayrı bir ikon verin: Windows simgeleri ya da kendi PNG, JPG, ICO, EXE dosyanız. Resimler `%AppData%\Technoscope\Ikonlar` içine kopyalanır.
-- Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır. Yönetici izni istemez.
-- Windows 11'de klasörler **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
-- Çöp kutusu simgesi klasörü yalnız menüden çıkarır, klasörü silmez.
-- En fazla 16 klasör eklenir.
+- Kartın köşesindeki resim simgesiyle ayrı bir ikon verin: Windows simgeleri ya da kendi PNG, JPG, ICO, EXE dosyanız.
+- Menü Windows'un kayıt defterine yazılır; program kapalıyken de çalışır.
+- Windows 11'de **Diğer seçenekleri göster** altındadır; **Shift + sağ tık** ile doğrudan açılır.
+- Çöp kutusu simgesi yalnız menüden çıkarır, hiçbir şeyi silmez.
+- En fazla 16 öğe eklenir.
 
 ## Kendi Komutlarım {#kendi}
 

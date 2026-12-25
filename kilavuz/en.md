@@ -72,18 +72,18 @@ Task Manager, Resource Monitor, uninstalling programs, system properties, startu
 - Files created or changed in the last 24 hours and files in use stay.
 - **The Downloads folder, documents, browser history and passwords are not touched.**
 
-## Right-click Folders {#klasor}
+## Right-click Menu {#klasor}
 
-Puts the folders you open often into the desktop right-click menu.
+Puts the folders, files and programs you open often into the desktop right-click menu.
 
-1. Press **Add folder** and choose the folder.
-2. Right-click an empty spot on the desktop: your folders are listed directly, between two lines.
+1. Press **Add folder** or **Add file / program** and choose. Command Prompt is a ready-made choice.
+2. Right-click an empty spot on the desktop: your items are listed between two lines.
 
-- The picture button on a card gives that folder its own icon: a Windows icon or your own PNG, JPG, ICO or EXE file. Pictures are copied into `%AppData%\Technoscope\Ikonlar`.
-- The menu is written to the Windows registry, so it works with the program closed. No administrator rights needed.
-- On Windows 11 the folders are under **Show more options**; **Shift + right-click** opens that menu directly.
-- The bin icon only removes the folder from the menu; the folder is not deleted.
-- Up to 16 folders.
+- The picture button on a card gives it its own icon: a Windows icon or your own PNG, JPG, ICO or EXE file.
+- The menu is written to the Windows registry, so it works with the program closed.
+- On Windows 11 it is under **Show more options**; **Shift + right-click** opens that menu directly.
+- The bin icon only removes the item from the menu; nothing is deleted.
+- Up to 16 items.
 
 ## My Commands {#kendi}
 

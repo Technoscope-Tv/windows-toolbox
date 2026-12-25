@@ -72,18 +72,18 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 - In den letzten 24 Stunden erstellte oder geänderte und gerade benutzte Dateien bleiben.
 - **Downloads, Dokumente, Browserverlauf und Passwörter bleiben unberührt.**
 
-## Rechtsklick-Ordner {#klasor}
+## Rechtsklick-Menü {#klasor}
 
-Legt häufig geöffnete Ordner in das Rechtsklick-Menü des Desktops.
+Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü des Desktops.
 
-1. **Ordner hinzufügen** drücken und den Ordner wählen.
-2. Auf eine freie Stelle des Desktops rechtsklicken: die Ordner stehen direkt im Menü, zwischen zwei Linien.
+1. **Ordner hinzufügen** oder **Datei / Programm** drücken und auswählen. Die Eingabeaufforderung gibt es fertig zur Auswahl.
+2. Auf eine freie Stelle des Desktops rechtsklicken: die Einträge stehen zwischen zwei Linien.
 
-- Mit dem Bild-Symbol auf einer Karte bekommt der Ordner ein eigenes Symbol: ein Windows-Symbol oder eine eigene PNG-, JPG-, ICO- oder EXE-Datei. Bilder werden nach `%AppData%\Technoscope\Ikonlar` kopiert.
-- Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm. Keine Administratorrechte nötig.
-- Unter Windows 11 liegen die Ordner unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet dieses Menü direkt.
-- Das Papierkorb-Symbol entfernt den Ordner nur aus dem Menü, gelöscht wird er nicht.
-- Höchstens 16 Ordner.
+- Mit dem Bild-Symbol auf einer Karte bekommt der Eintrag ein eigenes Symbol: Windows-Symbol oder eigene PNG-, JPG-, ICO- oder EXE-Datei.
+- Das Menü steht in der Windows-Registrierung und funktioniert auch ohne laufendes Programm.
+- Unter Windows 11 liegt es unter **Weitere Optionen anzeigen**; **Umschalt + Rechtsklick** öffnet dieses Menü direkt.
+- Das Papierkorb-Symbol entfernt nur den Menüeintrag, gelöscht wird nichts.
+- Höchstens 16 Einträge.
 
 ## Meine Befehle {#kendi}
 

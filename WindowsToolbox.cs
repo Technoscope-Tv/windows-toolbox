@@ -27,8 +27,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace Technoscope
 {
@@ -174,7 +174,7 @@ namespace Technoscope
                 case "ekran": return Dil.T("Ekran ve Dil", "Display & Language", "Anzeige & Sprache");
                 case "sistem": return Dil.T("Sistem", "System", "System");
                 case "onarim": return Dil.T("Onarım", "Repair", "Reparatur");
-                case "klasor": return Dil.T("Sağ Tık Klasörleri", "Right-click Folders", "Rechtsklick-Ordner");
+                case "klasor": return Dil.T("Sağ Tık Menüsü", "Right-click Menu", "Rechtsklick-Menü");
                 default: return Dil.T("Kendi Komutlarım", "My Commands", "Meine Befehle");
             }
         }
@@ -284,6 +284,8 @@ namespace Technoscope
         public static string Komut(string yol)
         {
             string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            // Program doğrudan çalışır; klasör ve diğer dosyaları explorer varsayılanıyla açar
+            if (ProgramMi(yol)) return "\"" + yol + "\"";
             // "D:\" tırnak içinde yazılırsa son ters bölü tırnağı bozar
             return "\"" + explorer + "\" " + (yol.EndsWith("\\") && yol.IndexOf(' ') < 0 ? yol : "\"" + yol.TrimEnd('\\') + "\"");
         }
@@ -308,8 +310,14 @@ namespace Technoscope
             }
         }
 
+        public static bool ProgramMi(string yol)
+        {
+            return yol.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(yol);
+        }
+
         public static string VarsayilanAd(string yol)
         {
+            if (File.Exists(yol)) return Path.GetFileNameWithoutExtension(yol);
             string ad = Path.GetFileName(yol.TrimEnd('\\'));
             return string.IsNullOrEmpty(ad) ? yol : ad;
         }
@@ -351,16 +359,34 @@ namespace Technoscope
             byte[] veri;
             if (uz == ".ico") veri = File.ReadAllBytes(dosya);
             else using (var resim = Image.FromFile(dosya)) veri = IcoYap(resim);
+            return Kaydet(veri, depo);
+        }
+
+        static readonly int[] Boylar = { 16, 20, 24, 32, 40, 48, 64, 256 };
+
+        // Eklenen şeyin kendi simgesi: programda exe'ninki, dosyada Windows'un o dosya için gösterdiği, klasörde klasör işareti
+        public static string Varsayilan(string yol, string depo)
+        {
+            if (!File.Exists(yol)) return KlasorMenu.VarsayilanSimge;
+            if (KlasorMenu.ProgramMi(yol) || yol.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) return yol + ",0";
+            try
+            {
+                using (var i = Icon.ExtractAssociatedIcon(yol))
+                using (var b = i.ToBitmap()) return Kaydet(IcoYap(b), depo);
+            }
+            catch { return KlasorMenu.VarsayilanSimge; }
+        }
+
+        // Ad içeriğe göre: aynı resim tek dosya olur, değişen resimde Windows'un simge önbelleği eskisini göstermez
+        static string Kaydet(byte[] veri, string depo)
+        {
             Directory.CreateDirectory(depo);
-            // Ad içeriğe göre: aynı resim tek dosya olur, değişen resimde Windows'un simge önbelleği eskisini göstermez
             string ad;
             using (var md5 = System.Security.Cryptography.MD5.Create()) ad = BitConverter.ToString(md5.ComputeHash(veri)).Replace("-", "").Substring(0, 16) + ".ico";
             string hedef = Path.Combine(depo, ad);
             if (!File.Exists(hedef)) File.WriteAllBytes(hedef, veri);
             return hedef + ",0";
         }
-
-        static readonly int[] Boylar = { 16, 20, 24, 32, 40, 48, 64, 256 };
 
         // Resmi oranını koruyarak kare bir .ico dosyasına çevirir (içinde PNG)
         public static byte[] IcoYap(Image resim)
@@ -1247,6 +1273,17 @@ namespace Technoscope
                 }
                 finally { try { Directory.Delete(ikonKlasoru, true); } catch { } }
 
+                string cmdExe = Path.Combine(Environment.SystemDirectory, "cmd.exe"), belge = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N") + ".txt");
+                string simgeler = belge + ".ikon";
+                try
+                {
+                    File.WriteAllText(belge, "x");
+                    k(KlasorMenu.Komut(cmdExe) == "\"" + cmdExe + "\"" && Simgeler.Varsayilan(cmdExe, simgeler) == cmdExe + ",0", "program doğrudan çalışıyor, kendi simgesiyle");
+                    k(KlasorMenu.Komut(belge).EndsWith("explorer.exe\" \"" + belge + "\"") && Simgeler.Varsayilan(belge, simgeler).EndsWith(".ico,0"), "dosya varsayılan programla açılıyor");
+                    k(KlasorMenu.VarsayilanAd(cmdExe) == "cmd", "dosya adı uzantısız");
+                }
+                finally { try { File.Delete(belge); Directory.Delete(simgeler, true); } catch { } }
+
                 // Kısayol adı masaüstünde iki satır: "Windows" / "Kokpit"
                 k(Kisayol.Ad == "Windows Kokpit", "kısayol adı");
 
@@ -1674,19 +1711,40 @@ namespace Technoscope
             using (var f = new FolderBrowserDialog { ShowNewFolderButton = false, Description = Dil.T("Sağ tık menüsüne eklenecek klasörü seçin", "Choose the folder to add to the right-click menu", "Ordner für das Rechtsklick-Menü wählen") })
             {
                 if (f.ShowDialog(this) != DialogResult.OK) return;
-                string yol = f.SelectedPath;
-                if (!Directory.Exists(yol)) { Durum(Dil.T("Bu seçim gerçek bir klasör değil.", "That selection is not a real folder.", "Diese Auswahl ist kein echter Ordner.")); return; }
-                try
-                {
-                    var l = KlasorMenu.Oku();
-                    if (l.Any(k => string.Equals(k.Yol, yol, StringComparison.OrdinalIgnoreCase))) { Durum(Dil.T("Bu klasör zaten menüde.", "This folder is already in the menu.", "Dieser Ordner ist schon im Menü.")); return; }
-                    l.Add(new Klasor { Ad = KlasorMenu.VarsayilanAd(yol), Yol = yol });
-                    KlasorMenu.Yaz(l);
-                    Durum(Dil.T("Eklendi. Masaüstünde sağ tıklayın.", "Added. Right-click the desktop.", "Hinzugefügt. Rechtsklick auf den Desktop."));
-                }
-                catch (Exception e) { Durum(Dil.T("Eklenemedi: ", "Could not add: ", "Hinzufügen fehlgeschlagen: ") + e.Message); }
-                BeginInvoke((Action)(() => Goster(secili)));
+                if (!Directory.Exists(f.SelectedPath)) { Durum(Dil.T("Bu seçim gerçek bir klasör değil.", "That selection is not a real folder.", "Diese Auswahl ist kein echter Ordner.")); return; }
+                MenuyeEkle(f.SelectedPath, KlasorMenu.VarsayilanAd(f.SelectedPath));
             }
+        }
+
+        void DosyaMenusu(Control yanina)
+        {
+            var m = new ContextMenuStrip();
+            m.Items.Add(Dil.T("Dosya ya da program seç…", "Choose a file or program…", "Datei oder Programm wählen…"), null, (o, e) => DosyaEkle());
+            string cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+            m.Items.Add(Dil.T("Komut İstemi (cmd)", "Command Prompt (cmd)", "Eingabeaufforderung (cmd)"), null, (o, e) => MenuyeEkle(cmd, Dil.T("Komut İstemi", "Command Prompt", "Eingabeaufforderung")));
+            m.Show(yanina, new Point(0, yanina.Height));
+        }
+
+        void DosyaEkle()
+        {
+            // Kısayol seçilirse kendisi eklenir (içindeki parametreler korunur)
+            using (var f = new OpenFileDialog { DereferenceLinks = false, Title = Dil.T("Sağ tık menüsüne eklenecek dosyayı seçin", "Choose the file to add to the right-click menu", "Datei für das Rechtsklick-Menü wählen"), Filter = Dil.T("Tüm dosyalar", "All files", "Alle Dateien") + "|*.*" })
+                if (f.ShowDialog(this) == DialogResult.OK) MenuyeEkle(f.FileName, KlasorMenu.VarsayilanAd(f.FileName));
+        }
+
+        void MenuyeEkle(string yol, string ad)
+        {
+            try
+            {
+                var l = KlasorMenu.Oku();
+                if (l.Any(k => string.Equals(k.Yol, yol, StringComparison.OrdinalIgnoreCase))) { Durum(Dil.T("Bu zaten menüde.", "This is already in the menu.", "Das ist schon im Menü.")); return; }
+                if (l.Count >= KlasorMenu.EnCok) { Durum(Dil.T("Menü dolu (en fazla 16).", "The menu is full (16 at most).", "Das Menü ist voll (höchstens 16).")); return; }
+                l.Add(new Klasor { Ad = ad, Yol = yol, Simge = Simgeler.Varsayilan(yol, Simgeler.Depo) });
+                KlasorMenu.Yaz(l);
+                Durum(Dil.T("Eklendi. Masaüstünde sağ tıklayın.", "Added. Right-click the desktop.", "Hinzugefügt. Rechtsklick auf den Desktop."));
+            }
+            catch (Exception e) { Durum(Dil.T("Eklenemedi: ", "Could not add: ", "Hinzufügen fehlgeschlagen: ") + e.Message); }
+            BeginInvoke((Action)(() => Goster(secili)));
         }
 
         void SimgeMenusu(Klasor k, Control yanina)
@@ -1694,7 +1752,7 @@ namespace Technoscope
             var m = new ContextMenuStrip();
             m.Items.Add(Dil.T("Windows simgelerinden seç…", "Choose from Windows icons…", "Aus Windows-Symbolen wählen…"), null, (o, e) => SimgeSec(k, () => Simgeler.WindowsPenceresi(Handle)));
             m.Items.Add(Dil.T("Dosyadan seç (PNG, JPG, ICO, EXE, DLL)…", "Choose a file (PNG, JPG, ICO, EXE, DLL)…", "Datei wählen (PNG, JPG, ICO, EXE, DLL)…"), null, (o, e) => SimgeSec(k, DosyadanSimge));
-            m.Items.Add(Dil.T("Klasör simgesine dön", "Back to the folder icon", "Zurück zum Ordnersymbol"), null, (o, e) => SimgeSec(k, () => KlasorMenu.VarsayilanSimge));
+            m.Items.Add(Dil.T("Kendi simgesine dön", "Back to its own icon", "Zurück zum eigenen Symbol"), null, (o, e) => SimgeSec(k, () => Simgeler.Varsayilan(k.Yol, Simgeler.Depo)));
             m.Show(yanina, new Point(0, yanina.Height));
         }
 
@@ -1729,7 +1787,7 @@ namespace Technoscope
                 var l = KlasorMenu.Oku();
                 l.RemoveAll(x => string.Equals(x.Yol, k.Yol, StringComparison.OrdinalIgnoreCase));
                 KlasorMenu.Yaz(l);
-                Durum(Dil.T("Menüden çıkarıldı. Klasörün kendisi silinmedi.", "Removed from the menu. The folder itself was not deleted.", "Aus dem Menü entfernt. Der Ordner selbst wurde nicht gelöscht."));
+                Durum(Dil.T("Menüden çıkarıldı. Kendisi silinmedi.", "Removed from the menu. The item itself was not deleted.", "Aus dem Menü entfernt. Das Element selbst wurde nicht gelöscht."));
             }
             catch (Exception e) { Durum(Dil.T("Çıkarılamadı: ", "Could not remove: ", "Entfernen fehlgeschlagen: ") + e.Message); }
             BeginInvoke((Action)(() => Goster(secili)));
@@ -1786,7 +1844,7 @@ namespace Technoscope
                     kart.Click += (o, e) => Ac(klasor.Yol);
                     var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 32, 6), AccessibleName = Dil.T("Menüden çıkar: ", "Remove from menu: ", "Aus Menü entfernen: ") + k.Ad };
                     sil.Text = sil.AccessibleName;
-                    ipucu.SetToolTip(sil, Dil.T("Menüden çıkar (klasör silinmez)", "Remove from the menu (the folder stays)", "Aus dem Menü entfernen (Ordner bleibt)"));
+                    ipucu.SetToolTip(sil, Dil.T("Menüden çıkar (klasör ya da dosya silinmez)", "Remove from the menu (nothing is deleted)", "Aus dem Menü entfernen (nichts wird gelöscht)"));
                     sil.Click += (o, e) => KlasorSil(klasor);
                     kart.Controls.Add(sil);
                     p.Controls.Add(kart);
@@ -1796,12 +1854,15 @@ namespace Technoscope
                     var ekle = new Kart(0xE710, Dil.T("Klasör ekle", "Add folder", "Ordner hinzufügen"), Dil.T("Sağ tık menüsüne koyun", "Put it in the right-click menu", "Ins Rechtsklick-Menü legen")) { Location = yer() };
                     ekle.Click += (o, e) => KlasorEkle();
                     p.Controls.Add(ekle);
+                    var dosya = new Kart(0xE8E5, Dil.T("Dosya / program ekle", "Add file / program", "Datei / Programm"), Dil.T("cmd, program, belge", "cmd, programs, documents", "cmd, Programme, Dokumente")) { Location = yer() };
+                    dosya.Click += (o, e) => DosyaMenusu(dosya);
+                    p.Controls.Add(dosya);
                 }
                 p.Controls.Add(new Label
                 {
-                    Text = Dil.T("Buradaki klasörler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
-                                 "These folders appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
-                                 "Diese Ordner stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
+                    Text = Dil.T("Buradakiler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
+                                 "These appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
+                                 "Diese Einträge stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
                     Location = new Point(14, 48 + (n + 1) / 2 * (Kart.Yk + 8) + 6), Size = new Size(672, 64), ForeColor = Tema.IkincilAcik, UseMnemonic = false
                 });
             }
