@@ -89,6 +89,8 @@ Puts the folders, files and programs you open often into the desktop right-click
 - The bin icon only removes the item from the menu; nothing is deleted.
 - Up to 16 items.
 
+The **arrows** at the bottom right of a card move the entry up or down in the menu.
+
 ## Right-click Menu: Shown {#gizle}
 
 Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.

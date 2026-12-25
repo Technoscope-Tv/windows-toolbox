@@ -89,6 +89,8 @@ Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ 
 - Çöp kutusu simgesi yalnız menüden çıkarır, hiçbir şeyi silmez.
 - En fazla 16 öğe eklenir.
 
+Kartın sağ altındaki **oklar** girdiyi menüde yukarı ya da aşağı taşır.
+
 ## Sağ Tık Menüsü: Görünenler {#gizle}
 
 Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.

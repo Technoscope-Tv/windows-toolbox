@@ -89,6 +89,8 @@ Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü d
 - Das Papierkorb-Symbol entfernt nur den Menüeintrag, gelöscht wird nichts.
 - Höchstens 16 Einträge.
 
+Die **Pfeile** unten rechts auf der Karte verschieben den Eintrag im Menü nach oben oder unten.
+
 ## Rechtsklick-Menü: Sichtbar {#gizle}
 
 Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
