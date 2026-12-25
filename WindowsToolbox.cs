@@ -27,8 +27,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace Technoscope
 {
@@ -421,8 +421,9 @@ namespace Technoscope
     static class Kisayol
     {
         public static string Yol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ad + ".lnk"); } }
-        public const string Ad = "Technoscope Win Toolbox"; // masaüstünde iki satıra sığar
-        static string EskiYol { get { return Path.Combine(Path.GetDirectoryName(Yol), "Technoscope Windows Toolbox.lnk"); } }
+        public const string Ad = "Windows Toolbox"; // masaüstünde iki satıra sığar
+        // Önceki sürümlerin kısayol adları
+        static IEnumerable<string> EskiYollar { get { return new[] { "Technoscope Windows Toolbox.lnk", "Technoscope Win Toolbox.lnk" }.Select(a => Path.Combine(Path.GetDirectoryName(Yol), a)); } }
 
         static object Ac(string lnk, out Type tur)
         {
@@ -455,21 +456,22 @@ namespace Technoscope
             KisaAdaCevir(eski, yeni);
         }
 
-        // Eski uzun adlı kısayolumuz varsa kısa adlısıyla değiştirir
+        // Eski adlı kısayolumuz varsa yeni adlısıyla değiştirir
         public static void KisaAdaCevir(params string[] exeler)
         {
-            try
-            {
-                if (!File.Exists(EskiYol)) return;
-                string hedef = Hedef(EskiYol);
-                if (!exeler.Any(x => string.Equals(hedef, x, StringComparison.OrdinalIgnoreCase))) return;
-                Olustur(exeler[exeler.Length - 1], Yol);
-                File.Delete(EskiYol);
-            }
-            catch { }
+            foreach (var eski in EskiYollar)
+                try
+                {
+                    if (!File.Exists(eski)) continue;
+                    string hedef = Hedef(eski);
+                    if (!exeler.Any(x => string.Equals(hedef, x, StringComparison.OrdinalIgnoreCase))) continue;
+                    Olustur(exeler[exeler.Length - 1], Yol);
+                    File.Delete(eski);
+                }
+                catch { }
         }
 
-        public static void EskiAdiSil() { try { File.Delete(EskiYol); } catch { } }
+        public static void EskiAdiSil() { foreach (var eski in EskiYollar) try { File.Delete(eski); } catch { } }
     }
 
     // ================= Onarım penceresi (--onar) =================
@@ -1245,13 +1247,8 @@ namespace Technoscope
                 }
                 finally { try { Directory.Delete(ikonKlasoru, true); } catch { } }
 
-                // Kısayol adı masaüstünde iki satır olmalı: "Technoscope" / "Win Toolbox"; ikinci satır ilkinden geniş olmamalı
-                using (var f = new Font("Segoe UI", 9f))
-                {
-                    int w1 = TextRenderer.MeasureText("Technoscope", f, Size.Empty, TextFormatFlags.NoPadding).Width;
-                    int w2 = TextRenderer.MeasureText("Win Toolbox", f, Size.Empty, TextFormatFlags.NoPadding).Width;
-                    k(Kisayol.Ad == "Technoscope Win Toolbox" && w2 <= w1, "kısayol adının ikinci satırı ilkinden dar (" + w1 + ", " + w2 + " px)");
-                }
+                // Kısayol adı masaüstünde iki satır: "Windows" / "Toolbox"
+                k(Kisayol.Ad == "Windows Toolbox", "kısayol adı");
 
                 string lnk = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N") + ".lnk");
                 try
