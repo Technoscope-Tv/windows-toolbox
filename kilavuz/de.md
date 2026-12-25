@@ -113,7 +113,7 @@ Beim Start sucht das Programm einmal im Internet nach einer neuen Version. Ohne 
 - Gibt es eine neue Version, erscheint in der Kopfzeile ein gelber Link: **Neue Version vX.Y verfügbar · Aktualisieren**.
 - Das Programm fragt zuerst. Bei **Ja** lädt es die neue Version in denselben Ordner, öffnet sie und löscht die alte exe.
 - Es installiert nie etwas von selbst. Ihre Einstellungen bleiben erhalten.
-- **Nach Updates suchen** links prüft jederzeit und meldet das Ergebnis.
+- **Nach Updates suchen** oben prüft jederzeit und meldet das Ergebnis.
 - **Desktop-Verknüpfung** links legt eine Verknüpfung an; nach einem Update zeigt sie von selbst auf die neue Version.
 
 ## Kontakt {#iletisim}

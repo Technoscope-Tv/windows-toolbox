@@ -113,7 +113,7 @@ Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. 
 - Yeni sürüm varsa başlıkta sarı bir bağlantı çıkar: **Yeni sürüm vX.Y hazır · Güncelle**.
 - Bağlantıya basınca program onay ister. **Evet** derseniz yeni sürümü indirir, aynı klasöre koyar, açar ve eski exe'yi siler.
 - Program kendiliğinden hiçbir şey kurmaz. Ayarlarınız korunur.
-- Soldaki **Güncellemeleri denetle** düğmesi istediğiniz an bakar ve sonucu söyler.
+- Üstteki **Güncellemeleri denetle** düğmesi istediğiniz an bakar ve sonucu söyler.
 - Soldaki **Masaüstüne kısayol** düğmesi programın kısayolunu oluşturur; güncellemeden sonra kısayol yeni sürüme kendiliğinden geçer.
 
 ## İletişim {#iletisim}

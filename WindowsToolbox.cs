@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.12.0.0")]
-[assembly: AssemblyFileVersion("1.12.0.0")]
+[assembly: AssemblyVersion("1.13.0.0")]
+[assembly: AssemblyFileVersion("1.13.0.0")]
 
 namespace Technoscope
 {
@@ -2119,6 +2119,15 @@ namespace Technoscope
             KeyPreview = true;
             KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; KilavuzForm.Goster(secili); } };
             SosyalEkle(header, 870);
+            // İletişim'in yanında, diğer Technoscope programlarındaki gibi
+            var btnDenetle = new Button
+            {
+                Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(704, 83), Size = new Size(160, 25), Tag = "sabit",
+                FlatStyle = FlatStyle.Flat, BackColor = Tema.Baslik, ForeColor = Color.White, Cursor = Cursors.Hand, Font = new Font("Segoe UI", 9f), TabStop = false
+            };
+            btnDenetle.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
+            btnDenetle.Click += (o, e) => Guncelleme.Denetle(this, () => temizleniyor, Baslik, Dil.T("Önce temizliğin bitmesini bekleyin.", "Please wait for the clean-up to finish.", "Bitte warten, bis die Bereinigung fertig ist."), Durum);
+            header.Controls.Add(btnDenetle);
             header.Controls.Add(new Label { Text = "Windows Kokpit", Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
             header.Controls.Add(new Label { Text = Dil.T("Windows ayarları ve onarım araçları, tek tıkla", "Windows settings and repair tools, one click away", "Windows-Einstellungen und Reparatur mit einem Klick"), Location = new Point(129, 64), AutoSize = true, UseMnemonic = false, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
             var lblBy = new Label { Text = "by Kamil Özgen  ·  Technoscope  ·  v" + surum, Location = new Point(129, 86), AutoSize = true, ForeColor = Color.FromArgb(120, 140, 170), Font = new Font("Segoe UI", 9f), BackColor = Koyu };
@@ -2141,7 +2150,6 @@ namespace Technoscope
                 {
                     if (s == "manual") KilavuzForm.Goster(null);
                     else if (s == "kisayol") KisayolOlustur();
-                    else if (s == "guncelle") Guncelleme.Denetle(this, () => temizleniyor, Baslik, Dil.T("Önce temizliğin bitmesini bekleyin.", "Please wait for the clean-up to finish.", "Bitte warten, bis die Bereinigung fertig ist."), Durum);
                     else Sec(s);
                 };
                 nav.Controls.Add(b);
@@ -2152,7 +2160,6 @@ namespace Technoscope
             y += 10;
             dugme("manual", "📖  " + Dil.T("Kılavuz", "Manual", "Handbuch"));
             dugme("kisayol", "📌  " + Dil.T("Masaüstüne kısayol", "Desktop shortcut", "Desktop-Verknüpfung"));
-            dugme("guncelle", "🔄  " + Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"));
             surumYazisi = new Label { Text = "technoscope · v" + surum, Location = new Point(12, 510), AutoSize = true, ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 8.5f) };
             nav.Controls.Add(surumYazisi);
 
