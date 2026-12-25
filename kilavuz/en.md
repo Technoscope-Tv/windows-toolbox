@@ -76,7 +76,7 @@ Task Manager, Resource Monitor, uninstalling programs, system properties, startu
 
 Puts the folders, files and programs you open often into the desktop right-click menu.
 
-1. Press **Add folder** or **Add file / program** and choose. Command Prompt is a ready-made choice.
+1. Press **Add folder** or **Add file / program** and choose.
 2. Right-click an empty spot on the desktop: your items are listed between two lines.
 
 - The picture button on a card gives it its own icon: a Windows icon or your own PNG, JPG, ICO or EXE file.

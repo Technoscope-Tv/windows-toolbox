@@ -1716,15 +1716,6 @@ namespace Technoscope
             }
         }
 
-        void DosyaMenusu(Control yanina)
-        {
-            var m = new ContextMenuStrip();
-            m.Items.Add(Dil.T("Dosya ya da program seç…", "Choose a file or program…", "Datei oder Programm wählen…"), null, (o, e) => DosyaEkle());
-            string cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
-            m.Items.Add(Dil.T("Komut İstemi (cmd)", "Command Prompt (cmd)", "Eingabeaufforderung (cmd)"), null, (o, e) => MenuyeEkle(cmd, Dil.T("Komut İstemi", "Command Prompt", "Eingabeaufforderung")));
-            m.Show(yanina, new Point(0, yanina.Height));
-        }
-
         void DosyaEkle()
         {
             // Kısayol seçilirse kendisi eklenir (içindeki parametreler korunur)
@@ -1854,8 +1845,8 @@ namespace Technoscope
                     var ekle = new Kart(0xE710, Dil.T("Klasör ekle", "Add folder", "Ordner hinzufügen"), Dil.T("Sağ tık menüsüne koyun", "Put it in the right-click menu", "Ins Rechtsklick-Menü legen")) { Location = yer() };
                     ekle.Click += (o, e) => KlasorEkle();
                     p.Controls.Add(ekle);
-                    var dosya = new Kart(0xE8E5, Dil.T("Dosya / program ekle", "Add file / program", "Datei / Programm"), Dil.T("cmd, program, belge", "cmd, programs, documents", "cmd, Programme, Dokumente")) { Location = yer() };
-                    dosya.Click += (o, e) => DosyaMenusu(dosya);
+                    var dosya = new Kart(0xE8E5, Dil.T("Dosya / program ekle", "Add file / program", "Datei / Programm"), Dil.T("Program, belge, kısayol", "Program, document, shortcut", "Programm, Dokument, Verknüpfung")) { Location = yer() };
+                    dosya.Click += (o, e) => DosyaEkle();
                     p.Controls.Add(dosya);
                 }
                 p.Controls.Add(new Label

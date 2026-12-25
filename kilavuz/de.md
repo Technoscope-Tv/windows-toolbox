@@ -76,7 +76,7 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 
 Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü des Desktops.
 
-1. **Ordner hinzufügen** oder **Datei / Programm** drücken und auswählen. Die Eingabeaufforderung gibt es fertig zur Auswahl.
+1. **Ordner hinzufügen** oder **Datei / Programm** drücken und auswählen.
 2. Auf eine freie Stelle des Desktops rechtsklicken: die Einträge stehen zwischen zwei Linien.
 
 - Mit dem Bild-Symbol auf einer Karte bekommt der Eintrag ein eigenes Symbol: Windows-Symbol oder eigene PNG-, JPG-, ICO- oder EXE-Datei.

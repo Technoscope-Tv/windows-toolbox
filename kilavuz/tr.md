@@ -76,7 +76,7 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 
 Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ tık menüsüne koyar.
 
-1. **Klasör ekle** ya da **Dosya / program ekle**'ye basıp seçin. Komut İstemi için hazır seçenek vardır.
+1. **Klasör ekle** ya da **Dosya / program ekle**'ye basıp seçin.
 2. Masaüstünde boş bir yere sağ tıklayın: ekledikleriniz iki çizgi arasında görünür.
 
 - Kartın köşesindeki resim simgesiyle ayrı bir ikon verin: Windows simgeleri ya da kendi PNG, JPG, ICO, EXE dosyanız.
