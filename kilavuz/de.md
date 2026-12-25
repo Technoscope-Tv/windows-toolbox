@@ -91,6 +91,8 @@ Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü d
 
 Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
 
+- Oben stehen die **sichtbaren** Einträge, darunter blass die **ausgeblendeten**. Was Sie ausblenden, rutscht nach unten.
+- Die Liste zeigt nur Einträge, die im Desktop-Menü wirklich eine Zeile haben, und die von Ihnen ausgeblendeten.
 - Die **Vorschau** rechts zeigt ungefähr das Rechtsklick-Menü des Desktops; sie ändert sich sofort beim Ausblenden oder Hinzufügen.
 - Darunter steht **Die Liste "Neu"**: jeden Typ unter Rechtsklick, **Neu**, einzeln ausblenden oder zeigen. Meist sind Administratorrechte nötig; danach **Desktop neu laden**.
 - Kein Programm wird gelöscht; ausgeblendet wird nur für Ihren Benutzer.

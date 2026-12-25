@@ -91,6 +91,8 @@ Puts the folders, files and programs you open often into the desktop right-click
 
 Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
 
+- **Shown** entries are at the top, the dimmed **Hidden** ones below. What you hide moves down.
+- The list shows only entries that really have a line in the desktop menu, plus the ones you hid.
 - The **preview** on the right shows roughly what the desktop right-click menu will look like; it changes as soon as you hide or add something.
 - Below it is **The "New" list**: hide or show each type under right-click, **New**. Most need administrator permission; then press **Refresh the desktop**.
 - No program is removed; entries are hidden for your user only.
