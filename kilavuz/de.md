@@ -1,4 +1,4 @@
-# Technoscope Windows Toolbox · Handbuch {#baslangic}
+# Technoscope Windows Kokpit · Handbuch {#baslangic}
 
 Windows 10 und 11 · by Kamil Özgen · Technoscope
 
@@ -11,7 +11,7 @@ Windows 10 und 11 · by Kamil Özgen · Technoscope
 
 ## Installation {#kurulum}
 
-1. Die neueste Datei `Technoscope_Windows_Toolbox_vX.Y.zip` von der **Releases**-Seite auf GitHub herunterladen.
+1. Die neueste Datei `Technoscope_Windows_Kokpit_vX.Y.zip` von der **Releases**-Seite auf GitHub herunterladen.
 2. In einen Ordner entpacken und die exe doppelklicken. Keine Installation nötig.
 3. Das Programm ist nicht signiert, daher kann Windows vor einem "unbekannten Herausgeber" warnen: **Weitere Informationen → Trotzdem ausführen**.
 

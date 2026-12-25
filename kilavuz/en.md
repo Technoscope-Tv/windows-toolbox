@@ -1,4 +1,4 @@
-# Technoscope Windows Toolbox · Manual {#baslangic}
+# Technoscope Windows Kokpit · Manual {#baslangic}
 
 Windows 10 and 11 · by Kamil Özgen · Technoscope
 
@@ -11,7 +11,7 @@ Opens the Windows settings windows that hide behind menus with one click. The **
 
 ## Installation {#kurulum}
 
-1. Download the latest `Technoscope_Windows_Toolbox_vX.Y.zip` from the **Releases** page on GitHub.
+1. Download the latest `Technoscope_Windows_Kokpit_vX.Y.zip` from the **Releases** page on GitHub.
 2. Unzip it into a folder and double-click the exe. No installation needed.
 3. The program is not code-signed, so Windows may warn about an "unknown publisher": **More info → Run anyway**.
 

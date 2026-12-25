@@ -1,4 +1,4 @@
-# Technoscope Windows Toolbox · Kullanım kılavuzu {#baslangic}
+# Technoscope Windows Kokpit · Kullanım kılavuzu {#baslangic}
 
 Windows 10 ve 11 · by Kamil Özgen · Technoscope
 
@@ -11,7 +11,7 @@ Windows'un menülerin arkasında kalan ayar pencerelerini tek tıkla açar. **On
 
 ## Kurulum {#kurulum}
 
-1. GitHub'daki **Releases** sayfasından son `Technoscope_Windows_Toolbox_vX.Y.zip` dosyasını indirin.
+1. GitHub'daki **Releases** sayfasından son `Technoscope_Windows_Kokpit_vX.Y.zip` dosyasını indirin.
 2. Zip'i bir klasöre açın ve exe'ye çift tıklayın. Kurulum gerekmez.
 3. Program imzasız olduğu için Windows "bilinmeyen yayıncı" uyarısı verebilir: **Ek bilgi → Yine de çalıştır**.
 

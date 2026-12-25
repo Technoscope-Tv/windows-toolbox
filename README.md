@@ -1,4 +1,4 @@
-# Technoscope Windows Toolbox
+# Technoscope Windows Kokpit
 
 **Windows ayarları ve onarım araçları, tek tıkla** · *Windows settings and repair tools, one click away* · *Windows-Einstellungen und Reparatur mit einem Klick*
 
@@ -6,7 +6,7 @@ by **Kamil Özgen · Technoscope**
 
 🇹🇷 [Türkçe](#türkçe) · 🇬🇧 [English](#english) · 🇩🇪 [Deutsch](#deutsch)
 
-<img src="ekran/onarim-tr-acik.png" alt="Technoscope Windows Toolbox" width="640">
+<img src="ekran/onarim-tr-acik.png" alt="Technoscope Windows Kokpit" width="640">
 
 ---
 

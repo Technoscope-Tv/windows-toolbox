@@ -1,4 +1,4 @@
-// Technoscope Windows Toolbox
+// Technoscope Windows Kokpit
 // by Kamil Özgen · Technoscope — MIT License
 // Windows'un ayar pencerelerini tek tıkla açar; onarım ve temizlik araçlarını sorarak çalıştırır.
 // Windows, .NET Framework 4.x, tek dosya, harici kütüphane yok
@@ -22,13 +22,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Technoscope Windows Toolbox")]
-[assembly: AssemblyProduct("Technoscope Windows Toolbox")]
+[assembly: AssemblyTitle("Technoscope Windows Kokpit")]
+[assembly: AssemblyProduct("Technoscope Windows Kokpit")]
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace Technoscope
 {
@@ -421,9 +421,9 @@ namespace Technoscope
     static class Kisayol
     {
         public static string Yol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ad + ".lnk"); } }
-        public const string Ad = "Windows Toolbox"; // masaüstünde iki satıra sığar
+        public const string Ad = "Windows Kokpit"; // masaüstünde iki satıra sığar
         // Önceki sürümlerin kısayol adları
-        static IEnumerable<string> EskiYollar { get { return new[] { "Technoscope Windows Toolbox.lnk", "Technoscope Win Toolbox.lnk" }.Select(a => Path.Combine(Path.GetDirectoryName(Yol), a)); } }
+        static IEnumerable<string> EskiYollar { get { return new[] { "Technoscope Windows Toolbox.lnk", "Technoscope Win Toolbox.lnk", "Windows Toolbox.lnk" }.Select(a => Path.Combine(Path.GetDirectoryName(Yol), a)); } }
 
         static object Ac(string lnk, out Type tur)
         {
@@ -1247,8 +1247,8 @@ namespace Technoscope
                 }
                 finally { try { Directory.Delete(ikonKlasoru, true); } catch { } }
 
-                // Kısayol adı masaüstünde iki satır: "Windows" / "Toolbox"
-                k(Kisayol.Ad == "Windows Toolbox", "kısayol adı");
+                // Kısayol adı masaüstünde iki satır: "Windows" / "Kokpit"
+                k(Kisayol.Ad == "Windows Kokpit", "kısayol adı");
 
                 string lnk = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N") + ".lnk");
                 try
@@ -1504,7 +1504,7 @@ namespace Technoscope
 
         internal static readonly string AyarDosyasi = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "WindowsToolbox.txt");
-        public static string Baslik { get { return "Technoscope Windows Toolbox"; } }
+        public static string Baslik { get { return "Technoscope Windows Kokpit"; } }
         public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "klasor", "kendi" }).ToArray();
 
         const string YouTubeAdres = "https://www.youtube.com/@Technoscope_Tv";
@@ -1572,7 +1572,7 @@ namespace Technoscope
             KeyPreview = true;
             KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; KilavuzForm.Goster(secili); } };
             SosyalEkle(header, 870);
-            header.Controls.Add(new Label { Text = "Windows Toolbox", Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
+            header.Controls.Add(new Label { Text = "Windows Kokpit", Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
             header.Controls.Add(new Label { Text = Dil.T("Windows ayarları ve onarım araçları, tek tıkla", "Windows settings and repair tools, one click away", "Windows-Einstellungen und Reparatur mit einem Klick"), Location = new Point(129, 64), AutoSize = true, UseMnemonic = false, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
             var lblBy = new Label { Text = "by Kamil Özgen  ·  Technoscope  ·  v" + surum, Location = new Point(129, 86), AutoSize = true, ForeColor = Color.FromArgb(120, 140, 170), Font = new Font("Segoe UI", 9f), BackColor = Koyu };
             header.Controls.Add(lblBy);
@@ -2025,7 +2025,7 @@ namespace Technoscope
         void MailAc()
         {
             string surum = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
-            string konu = Dil.T("Technoscope Windows Toolbox – Soru / Öneri", "Technoscope Windows Toolbox – Question / Feedback", "Technoscope Windows Toolbox – Frage / Feedback");
+            string konu = Dil.T("Technoscope Windows Kokpit – Soru / Öneri", "Technoscope Windows Kokpit – Question / Feedback", "Technoscope Windows Kokpit – Frage / Feedback");
             string govde = Dil.T("Merhaba,\n\n\n\n", "Hello,\n\n\n\n", "Hallo,\n\n\n\n") +
                            "---\n" + Dil.T("Program sürümü: ", "Program version: ", "Programmversion: ") + surum +
                            "\nWindows: " + Environment.OSVersion.Version;
