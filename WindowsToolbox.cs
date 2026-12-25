@@ -27,8 +27,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace Technoscope
 {
@@ -375,6 +375,25 @@ namespace Technoscope
             return ad == "" ? null : ad;
         }
 
+        // Windows'un ve sık görülen programların kayıtta yalnız iç adıyla duran girdileri
+        static string Taninan(string anahtar)
+        {
+            switch (anahtar.ToLowerInvariant())
+            {
+                case ".spotlightlearnmore": return Dil.T("Spotlight: resim hakkında", "Spotlight: about this picture", "Spotlight: Infos zum Bild");
+                case ".spotlightnextimage": return Dil.T("Spotlight: sonraki resim", "Spotlight: next picture", "Spotlight: nächstes Bild");
+                case "desktopslideshow": return Dil.T("Sonraki arka plan resmi", "Next desktop background", "Nächstes Hintergrundbild");
+                case "editstickers": return Dil.T("Çıkartma ekle / düzenle", "Add or edit stickers", "Sticker hinzufügen / bearbeiten");
+                case "sharing": return Dil.T("Erişim ver (paylaşım)", "Give access to (sharing)", "Zugriff gewähren (Freigabe)");
+                case "workfolders": return Dil.T("Çalışma Klasörleri", "Work Folders", "Arbeitsordner");
+                case "powershell": return Dil.T("PowerShell'i burada aç", "Open PowerShell here", "PowerShell hier öffnen");
+                case "cmd": return Dil.T("Komut İstemi'ni burada aç", "Open command window here", "Eingabeaufforderung hier öffnen");
+                case "git_gui": return "Git GUI";
+                case "git_shell": return "Git Bash";
+                default: return null;
+            }
+        }
+
         public static List<MenuOgesi> Oku(Microsoft.Win32.RegistryKey lm = null, Microsoft.Win32.RegistryKey cu = null)
         {
             lm = lm ?? Microsoft.Win32.Registry.LocalMachine; cu = cu ?? Microsoft.Win32.Registry.CurrentUser;
@@ -395,7 +414,7 @@ namespace Technoscope
                     bool gizli = Var(cu, yol, Izimiz);
                     // Zaten görünmeyenler (başkasının kapattığı ya da yalnız Shift ile çıkan) listelenmez
                     if (!gizli && new[] { "LegacyDisable", "ProgrammaticAccessOnly", "Extended" }.Any(v => Var(cu, yol, v) || Var(lm, yol, v))) continue;
-                    var ad = Duzelt(Deger(cu, yol, "MUIVerb")) ?? Duzelt(Deger(lm, yol, "MUIVerb")) ?? Duzelt(Deger(cu, yol, null)) ?? Duzelt(Deger(lm, yol, null)) ?? n;
+                    var ad = Taninan(n) ?? Duzelt(Deger(cu, yol, "MUIVerb")) ?? Duzelt(Deger(lm, yol, "MUIVerb")) ?? Duzelt(Deger(cu, yol, null)) ?? Duzelt(Deger(lm, yol, null)) ?? n;
                     ekle(ad, gizli, false, yer + @"\" + n);
                 }
 
@@ -410,6 +429,7 @@ namespace Technoscope
                     Guid x;
                     var ad = !Guid.TryParse(n, out x) ? n : Duzelt(Deger(cu, Siniflar + @"CLSID\" + clsid, null) ?? Deger(lm, Siniflar + @"CLSID\" + clsid, null)) ?? n;
                     if (ad == "New") ad = Dil.T("Yeni", "New", "Neu");
+                    else ad = Taninan(n) ?? ad;
                     ekle(ad, Var(cu, Engelli, clsid), true, clsid);
                 }
             return l.OrderBy(o => o.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
