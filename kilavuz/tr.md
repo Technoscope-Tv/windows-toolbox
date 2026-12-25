@@ -100,7 +100,7 @@ Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Kart
 
 ## "Yeni" Listesi {#yeni}
 
-Masaüstünde sağ tık, **Yeni** altında çıkan türler. Karta tıklayınca gizlenir ve alttaki **Gizliler** bölümüne iner; yeniden tıklayınca geri gelir. Sağdaki ön izleme **Yeni** alt menüsünü gösterir. Çoğu satır için Windows yönetici izni sorar. Menü hemen değişmezse **Masaüstünü yenile**'ye basın. **Klasör** ve **Kısayol** kaldırılamaz.
+Masaüstünde sağ tık, **Yeni** altında çıkan türler. Karta tıklayınca gizlenir ve alttaki **Gizliler** bölümüne iner; yeniden tıklayınca geri gelir. Sağdaki ön izleme **Yeni** alt menüsünü gösterir. Çoğu satır için Windows yönetici izni sorar. Menü hemen değişmezse **Masaüstünü yenile**'ye basın. **Klasör** ve **Kısayol** kaldırılamaz. **Tür ekle** ile kendi türünüzü koyarsınız: uzantıyı yazın; isterseniz bir şablon dosya seçin, yeni dosya onun kopyası olur. Eklediklerinizi kartın çöp kutusu siler.
 
 ## Kendi Komutlarım {#kendi}
 
