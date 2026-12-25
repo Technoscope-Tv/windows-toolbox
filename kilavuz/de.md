@@ -100,7 +100,7 @@ Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt ha
 
 ## Die Liste "Neu" {#yeni}
 
-Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Ein Klick auf die Karte blendet aus (sie rutscht nach **Ausgeblendet**), ein weiterer holt sie zurück. Die Vorschau rechts zeigt das Untermenü **Neu**. Für die meisten Zeilen fragt Windows nach Administratorrechten. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken. **Ordner** und **Verknüpfung** lassen sich nicht entfernen. Mit **Typ hinzufügen** legen Sie eigene an: Endung eingeben, optional eine Vorlage wählen, neue Dateien sind dann Kopien davon. Der Papierkorb auf der Karte löscht selbst Hinzugefügtes.
+Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Ein Klick auf die Karte blendet aus (sie rutscht nach **Ausgeblendet**), ein weiterer holt sie zurück. Die Vorschau rechts zeigt das Untermenü **Neu**. Für die meisten Zeilen fragt Windows nach Administratorrechten. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken. **Ordner** und **Verknüpfung** lassen sich nicht entfernen. Mit **Typ hinzufügen** legen Sie eigene an: Endung eingeben, optional eine Vorlage wählen, neue Dateien sind dann Kopien davon. Der Papierkorb auf der Karte löscht selbst Hinzugefügtes. Mit dem Stift vergeben Sie einen eigenen Namen (auch auf Ordner- und Dateikarten). Er erscheint dann auch in der Spalte "Typ" des Explorers.
 
 ## Meine Befehle {#kendi}
 

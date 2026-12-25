@@ -100,7 +100,7 @@ Lists the entries programs added to the desktop right-click menu. Click a card t
 
 ## The "New" List {#yeni}
 
-The types under **New** when you right-click the desktop. Click a card to hide it (it moves to **Hidden** below), click again to bring it back. The preview on the right shows the **New** submenu. Windows asks for administrator permission for most lines. If the menu does not change at once, press **Refresh the desktop**. **Folder** and **Shortcut** cannot be removed. With **Add type** you put in your own: type the extension and optionally pick a template file, new files are then copies of it. The bin on a card deletes a type you added.
+The types under **New** when you right-click the desktop. Click a card to hide it (it moves to **Hidden** below), click again to bring it back. The preview on the right shows the **New** submenu. Windows asks for administrator permission for most lines. If the menu does not change at once, press **Refresh the desktop**. **Folder** and **Shortcut** cannot be removed. With **Add type** you put in your own: type the extension and optionally pick a template file, new files are then copies of it. The bin on a card deletes a type you added. The pencil gives an entry your own name (on folder and file cards too). Explorer's "Type" column then shows that name as well.
 
 ## My Commands {#kendi}
 
