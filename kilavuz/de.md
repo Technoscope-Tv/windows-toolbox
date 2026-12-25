@@ -91,6 +91,7 @@ Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü d
 
 Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
 
+- Die Seite hat drei Teile: Rechtsklick auf den Desktop, **Rechtsklick auf Ordner und Dateien** (Mit Code öffnen, Packprogramme usw.) und die Liste "Neu".
 - Darunter steht **Die Liste "Neu"**: jeden Typ unter Rechtsklick, **Neu**, einzeln ausblenden oder zeigen. Meist sind Administratorrechte nötig; danach **Desktop neu laden**.
 - Kein Programm wird gelöscht; ausgeblendet wird nur für Ihren Benutzer.
 - Bei Add-on-Einträgen (Grafikkarte, Packprogramme usw.) **Desktop neu laden** drücken. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.

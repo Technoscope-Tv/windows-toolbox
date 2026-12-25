@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.10.0.0")]
-[assembly: AssemblyFileVersion("1.10.0.0")]
+[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyFileVersion("1.11.0.0")]
 
 namespace Technoscope
 {
@@ -343,6 +343,12 @@ namespace Technoscope
         static readonly string[] Yerler = { @"DesktopBackground\Shell", @"Directory\Background\shell" };
         static readonly string[] EklentiYerleri = { @"DesktopBackground\shellex\ContextMenuHandlers", @"Directory\Background\shellex\ContextMenuHandlers" };
 
+        // Klasöre, sürücüye ve dosyaya sağ tıklayınca çıkanlar
+        static readonly string[] NesneYerleri = { @"Directory\shell", @"Folder\shell", @"*\shell", @"Drive\shell", @"AllFilesystemObjects\shell" };
+        static readonly string[] NesneEklentiYerleri = { @"Directory\shellex\ContextMenuHandlers", @"Folder\shellex\ContextMenuHandlers", @"*\shellex\ContextMenuHandlers", @"Drive\shellex\ContextMenuHandlers", @"AllFilesystemObjects\shellex\ContextMenuHandlers" };
+        // Windows'un temel komutları: gizlenirse klasör ve dosya açılamaz olur, listeye girmez
+        static readonly string[] Dokunulmaz = { "open", "explore", "opennewwindow", "opennewprocess", "opennewtab", "opencontaining", "openas", "runas", "runasuser", "edit", "print", "printto", "play", "preview", "find" };
+
         [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int SHLoadIndirectString(string kaynak, StringBuilder cikti, int uzunluk, IntPtr ayrilmis);
 
         static IEnumerable<string> AltAdlar(Microsoft.Win32.RegistryKey kok, string yol)
@@ -395,7 +401,7 @@ namespace Technoscope
             }
         }
 
-        public static List<MenuOgesi> Oku(Microsoft.Win32.RegistryKey lm = null, Microsoft.Win32.RegistryKey cu = null)
+        public static List<MenuOgesi> Oku(Microsoft.Win32.RegistryKey lm = null, Microsoft.Win32.RegistryKey cu = null, bool nesne = false)
         {
             lm = lm ?? Microsoft.Win32.Registry.LocalMachine; cu = cu ?? Microsoft.Win32.Registry.CurrentUser;
             var l = new List<MenuOgesi>();
@@ -407,10 +413,11 @@ namespace Technoscope
                 o.Gizli |= gizli;
             };
 
-            foreach (var yer in Yerler)
+            foreach (var yer in nesne ? NesneYerleri : Yerler)
                 foreach (var n in AltAdlar(lm, Siniflar + yer).Union(AltAdlar(cu, Siniflar + yer), StringComparer.OrdinalIgnoreCase))
                 {
                     if (n.StartsWith("Technoscope", StringComparison.OrdinalIgnoreCase)) continue; // bizim klasörler kendi sekmesinde
+                    if (nesne && Dokunulmaz.Contains(n, StringComparer.OrdinalIgnoreCase)) continue;
                     string yol = Siniflar + yer + @"\" + n;
                     bool gizli = Var(cu, yol, Izimiz);
                     // Zaten görünmeyenler (başkasının kapattığı ya da yalnız Shift ile çıkan) listelenmez
@@ -419,7 +426,7 @@ namespace Technoscope
                     ekle(ad, gizli, false, yer + @"\" + n);
                 }
 
-            foreach (var yer in EklentiYerleri)
+            foreach (var yer in nesne ? NesneEklentiYerleri : EklentiYerleri)
                 foreach (var n in AltAdlar(lm, Siniflar + yer).Union(AltAdlar(cu, Siniflar + yer), StringComparer.OrdinalIgnoreCase))
                 {
                     string yol = Siniflar + yer + @"\" + n;
@@ -441,7 +448,7 @@ namespace Technoscope
                     if (klasor == null) continue;
                     string dosya = Path.Combine(klasor, "AppxManifest.xml");
                     if (!File.Exists(dosya)) continue;
-                    var clsidler = PaketEklentileri(File.ReadAllText(dosya));
+                    var clsidler = PaketEklentileri(File.ReadAllText(dosya), nesne);
                     if (clsidler.Count == 0) continue;
                     var ad = Duzelt(Deger(cu, Paketler + @"\" + paket, "DisplayName")) ?? paket.Split('_')[0];
                     foreach (var clsid in clsidler)
@@ -454,7 +461,7 @@ namespace Technoscope
         const string Paketler = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
         // Paketin bildiriminde masaüstü / klasör boşluğuna eklenen komutların CLSID'leri
-        public static List<string> PaketEklentileri(string xml)
+        public static List<string> PaketEklentileri(string xml, bool nesne = false)
         {
             var l = new List<string>();
             if (xml.IndexOf("FileExplorerContextMenus", StringComparison.OrdinalIgnoreCase) < 0) return l;
@@ -463,7 +470,8 @@ namespace Technoscope
             foreach (XmlElement tur in d.SelectNodes("//*[local-name()='ItemType']"))
             {
                 string t = tur.GetAttribute("Type");
-                if (!t.Equals(@"Directory\Background", StringComparison.OrdinalIgnoreCase) && !t.Equals("DesktopBackground", StringComparison.OrdinalIgnoreCase)) continue;
+                bool zemin = t.Equals(@"Directory\Background", StringComparison.OrdinalIgnoreCase) || t.Equals("DesktopBackground", StringComparison.OrdinalIgnoreCase);
+                if (zemin == nesne) continue;
                 foreach (XmlElement v in tur.SelectNodes("*[local-name()='Verb']"))
                 {
                     Guid g;
@@ -1612,6 +1620,24 @@ namespace Technoscope
                 }
                 finally { try { Directory.Delete(paketKlasoru, true); } catch { } hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
 
+                // Klasör ve dosya menüsü
+                try
+                {
+                    using (var lm = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\lm"))
+                    using (var cu = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\cu"))
+                    {
+                        using (var x = lm.CreateSubKey(@"Software\Classes\Directory\shell\VSCode")) x.SetValue("", "Code ile Aç");
+                        using (var x = lm.CreateSubKey(@"Software\Classes\*\shell\VSCode")) x.SetValue("", "Code ile Aç");
+                        using (var x = lm.CreateSubKey(@"Software\Classes\Folder\shell\open")) x.SetValue("", "Aç");
+                        var nl = SagTik.Oku(lm, cu, true);
+                        k(nl.Count == 1 && nl[0].Ad == "Code ile Aç" && nl[0].Hedefler.Count == 2 && SagTik.Oku(lm, cu).Count == 0, "klasör ve dosya girdisi okunuyor, temel komutlar dışarıda");
+                        SagTik.Gizle(nl[0], true, cu);
+                        k(SagTik.Oku(lm, cu, true)[0].Gizli, "klasör ve dosya girdisi gizleniyor");
+                    }
+                    k(true, "gerçek klasör/dosya girdileri: " + string.Join(", ", SagTik.Oku(nesne: true).Select(o => o.Ad)));
+                }
+                finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
+
                 // Büyütülünce yerleşim
                 k(AnaForm.Sutun(722) == 2 && AnaForm.Sutun(1100) == 3 && AnaForm.Sutun(1600) == 4, "kart sütunları");
                 using (var form = new AnaForm())
@@ -2267,20 +2293,30 @@ namespace Technoscope
             if (s == "gizle")
             {
                 var ogeler = SagTik.Oku();
-                foreach (var og in ogeler)
+                p.Controls.Add(new Label { Text = Dil.T("Masaüstünde boş yere sağ tıklayınca", "When you right-click the desktop", "Rechtsklick auf den Desktop"), Location = new Point(11, 48), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
+                kaydir = 40;
+                Action<List<MenuOgesi>> kartlar = liste_ =>
                 {
-                    var oge = og;
-                    var kart = new Kart(og.Gizli ? 0xED1A : 0xE7B3, og.Ad, og.Gizli ? Dil.T("Gizli · göstermek için tıklayın", "Hidden · click to show", "Ausgeblendet · Klick zeigt") : Dil.T("Görünüyor · gizlemek için tıklayın", "Shown · click to hide", "Sichtbar · Klick blendet aus")) { Location = yer() };
-                    ipucu.SetToolTip(kart, og.Ad);
-                    kart.Click += (o, e) => Degistir(oge);
-                    p.Controls.Add(kart);
-                }
+                    foreach (var og in liste_)
+                    {
+                        var oge = og;
+                        var kart = new Kart(og.Gizli ? 0xED1A : 0xE7B3, og.Ad, og.Gizli ? Dil.T("Gizli · göstermek için tıklayın", "Hidden · click to show", "Ausgeblendet · Klick zeigt") : Dil.T("Görünüyor · gizlemek için tıklayın", "Shown · click to hide", "Sichtbar · Klick blendet aus")) { Location = yer() };
+                        ipucu.SetToolTip(kart, og.Ad);
+                        kart.Click += (o, e) => Degistir(oge);
+                        p.Controls.Add(kart);
+                    }
+                };
+                kartlar(ogeler);
                 var yenile = new Kart(0xE72C, Dil.T("Masaüstünü yenile", "Refresh the desktop", "Desktop neu laden"), Dil.T("Eklenti değişiklikleri için", "Needed for add-on changes", "Nötig nach Add-on-Änderungen")) { Location = yer() };
                 yenile.Click += (o, e) => Bas(Araclar.Liste.First(x => x.Id == "masaustu"));
                 p.Controls.Add(yenile);
                 n += (sutun - n % sutun) % sutun;
-                p.Controls.Add(new Label { Text = Dil.T("\"Yeni\" listesi", "The \"New\" list", "Die Liste \"Neu\""), Location = new Point(11, 48 + n / sutun * (Kart.Yk + 8) + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
-                kaydir = 40;
+                p.Controls.Add(new Label { Text = Dil.T("Klasör ve dosyaya sağ tıklayınca", "When you right-click folders and files", "Rechtsklick auf Ordner und Dateien"), Location = new Point(11, 48 + kaydir + n / sutun * (Kart.Yk + 8) + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
+                kaydir += 40;
+                kartlar(SagTik.Oku(nesne: true));
+                n += (sutun - n % sutun) % sutun;
+                p.Controls.Add(new Label { Text = Dil.T("\"Yeni\" listesi", "The \"New\" list", "Die Liste \"Neu\""), Location = new Point(11, 48 + kaydir + n / sutun * (Kart.Yk + 8) + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
+                kaydir += 40;
                 foreach (var yo in YeniMenu.Oku())
                 {
                     var oge = yo;
