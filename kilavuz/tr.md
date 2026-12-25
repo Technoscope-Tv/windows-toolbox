@@ -76,6 +76,8 @@ Görev Yöneticisi, Kaynak İzleyicisi, program kaldırma, sistem özellikleri, 
 
 ## Sağ Tık Menüsü {#klasor}
 
+Üstte **Eklediklerim**, **Görünenler** ve **Yeni listesi** düğmeleri bu sekmenin üç bölümüdür.
+
 Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ tık menüsüne koyar.
 
 1. **Klasör ekle** ya da **Dosya / program ekle**'ye basıp seçin.
@@ -87,7 +89,7 @@ Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ 
 - Çöp kutusu simgesi yalnız menüden çıkarır, hiçbir şeyi silmez.
 - En fazla 16 öğe eklenir.
 
-## Sağ Tıkta Görünenler {#gizle}
+## Sağ Tık Menüsü: Görünenler {#gizle}
 
 Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.
 
@@ -98,13 +100,13 @@ Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Kart
 - **Eklenti** türü girdiler (ekran kartı, arşiv programı gibi) için **Masaüstünü yenile**'ye basın. Bunlar dosyaların sağ tık menüsünden de kalkar.
 - Görünüm, Sırala, Yenile, Yapıştır gibi Windows'un kendi satırları kaldırılamaz.
 
-## "Yeni" Listesi {#yeni}
+## Sağ Tık Menüsü: Yeni listesi {#yeni}
 
 Masaüstünde sağ tık, **Yeni** altında çıkan türler. Karta tıklayınca gizlenir ve alttaki **Gizliler** bölümüne iner; yeniden tıklayınca geri gelir. Sağdaki ön izleme **Yeni** alt menüsünü gösterir. Çoğu satır için Windows yönetici izni sorar. Menü hemen değişmezse **Masaüstünü yenile**'ye basın. **Klasör** ve **Kısayol** kaldırılamaz. **Tür ekle** ile kendi türünüzü koyarsınız: uzantıyı yazın; isterseniz bir şablon dosya seçin, yeni dosya onun kopyası olur. Eklediklerinizi kartın çöp kutusu siler. Kalem düğmesiyle menüde görünecek adı kendiniz verirsiniz (klasör ve dosya kartlarında da). Bu ad, Dosya Gezgini'nin "Tür" sütununda da görünür.
 
-## Kendi Komutlarım {#kendi}
+## Kendi komutlarınız {#kendi}
 
-**Komut ekle**'ye basın, bir ad ve komut yazın. Komut, Win + R penceresine yazdığınızın aynısıdır: bir program (`notepad`), bir dosya ya da klasör yolu, bir web adresi olabilir. Çöp kutusu simgesi komutu listeden siler, programın kendisine dokunmaz.
+**Sık Kullanılan** sekmesinde **Komut ekle**'ye basın, bir ad ve komut yazın. Komut, Win + R penceresine yazdığınızın aynısıdır: bir program (`notepad`), bir dosya ya da klasör yolu, bir web adresi olabilir. Çöp kutusu simgesi komutu listeden siler, programın kendisine dokunmaz.
 
 ## Dil ve tema {#ayarlar}
 

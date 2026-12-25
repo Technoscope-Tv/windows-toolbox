@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.20.0.0")]
-[assembly: AssemblyFileVersion("1.20.0.0")]
+[assembly: AssemblyVersion("1.21.0.0")]
+[assembly: AssemblyFileVersion("1.21.0.0")]
 
 namespace Technoscope
 {
@@ -2405,7 +2405,7 @@ namespace Technoscope
         internal static readonly string AyarDosyasi = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "WindowsToolbox.txt");
         public static string Baslik { get { return "Technoscope Windows Kokpit"; } }
-        public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "klasor", "gizle", "yeni", "kendi" }).ToArray();
+        public static readonly string[] TumSekmeler = new[] { "fav" }.Concat(Araclar.Sekmeler).Concat(new[] { "klasor", "gizle", "yeni" }).ToArray();
 
         const string YouTubeAdres = "https://www.youtube.com/@Technoscope_Tv";
         const string InstagramAdres = "https://www.instagram.com/technoscope_tv/";
@@ -2586,7 +2586,8 @@ namespace Technoscope
                 navDugmeleri[s] = b;
                 y += 39;
             };
-            foreach (var s in TumSekmeler) { dugme(s, Araclar.SekmeAdi(s)); if (s == "fav" || s == "onarim") y += 10; }
+            // "gizle" ve "yeni" solda ayrı düğme değil, "Sağ Tık Menüsü" sayfasının bölümleri
+            foreach (var s in TumSekmeler.Where(x => x != "gizle" && x != "yeni")) { dugme(s, Araclar.SekmeAdi(s)); if (s == "fav" || s == "onarim") y += 10; }
             y += 10;
             dugme("manual", "📖  " + Dil.T("Kılavuz", "Manual", "Handbuch"));
             dugme("kisayol", "📌  " + Dil.T("Masaüstüne kısayol", "Desktop shortcut", "Desktop-Verknüpfung"));
@@ -2625,7 +2626,7 @@ namespace Technoscope
         {
             foreach (var kv in navDugmeleri)
             {
-                bool s = kv.Key == secili;
+                bool s = kv.Key == secili || (kv.Key == "klasor" && Onizlemeli(secili));
                 kv.Value.BackColor = s ? Tema.Secili : Tema.Yuzey;
                 kv.Value.ForeColor = s ? Tema.SeciliMetin : Tema.Metin;
                 kv.Value.FlatAppearance.MouseOverBackColor = s ? Tema.Secili : (Tema.Koyu ? Color.FromArgb(48, 52, 58) : Color.FromArgb(236, 241, 247));
@@ -2865,13 +2866,31 @@ namespace Technoscope
             bool onizlemeli = Onizlemeli(s);
             int sutun = onizlemeli ? Math.Max(1, SutunSayisi - 1) : SutunSayisi; // sağda ön izlemeye yer
             var p = new Panel { Location = new Point(0, 0), Width = (onizlemeli ? 8 : 14) + sutun * (Kart.G + 10) };
-            p.Controls.Add(new Label { Text = Araclar.SekmeAdi(s).Replace("★  ", ""), Location = new Point(11, 12), AutoSize = true, UseMnemonic = false, Font = new Font("Segoe UI Semibold", 12f) });
+            p.Controls.Add(new Label { Text = Araclar.SekmeAdi(onizlemeli ? "klasor" : s).Replace("★  ", ""), Location = new Point(11, 12), AutoSize = true, UseMnemonic = false, Font = new Font("Segoe UI Semibold", 12f) });
             var fav = Favoriler();
             var kendi = KendiKomutlar();
-            var hepsi = Araclar.Liste.Concat(kendi).ToList();
-            var liste = s == "fav" ? fav.Select(f => hepsi.FirstOrDefault(a => a.Id == f)).Where(a => a != null).ToList() : s == "kendi" ? kendi : Araclar.Liste.Where(a => a.Sekme == s).ToList();
+            var liste = s == "fav" ? fav.Select(f => Araclar.Liste.FirstOrDefault(a => a.Id == f)).Where(a => a != null).Concat(kendi).ToList() : Araclar.Liste.Where(a => a.Sekme == s).ToList();
             int n = 0;
-            int kaydir = 0; // ikinci bölümün başlığı için boşluk
+            int kaydir = 0; // bölüm düğmeleri ve başlıkları için boşluk
+            if (onizlemeli)
+            {
+                int bx = 14;
+                foreach (var b_ in new[] { new[] { "klasor", Dil.T("Eklediklerim", "Added by me", "Von mir") }, new[] { "gizle", Dil.T("Görünenler", "Shown", "Sichtbar") }, new[] { "yeni", Dil.T("Yeni listesi", "\"New\" list", "Liste \"Neu\"") } })
+                {
+                    string hedef = b_[0]; bool acikSekme = hedef == s;
+                    var bd = new Button
+                    {
+                        Text = b_[1], Location = new Point(bx, 44), Size = new Size(108, 30), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, UseMnemonic = false,
+                        BackColor = acikSekme ? Tema.Secili : Tema.Yuzey, ForeColor = acikSekme ? Tema.SeciliMetin : Tema.Metin,
+                        Font = new Font("Segoe UI", 9.5f, acikSekme ? FontStyle.Bold : FontStyle.Regular)
+                    };
+                    bd.FlatAppearance.BorderColor = acikSekme ? Tema.Mavi : Color.Gray;
+                    bd.Click += (o, e) => BeginInvoke((Action)(() => Sec(hedef)));
+                    p.Controls.Add(bd);
+                    bx += 114;
+                }
+                kaydir = 40;
+            }
             Func<Point> yer = () => { var q = new Point(14 + (n % sutun) * (Kart.G + 10), 48 + kaydir + (n / sutun) * (Kart.Yk + 8)); n++; return q; };
             foreach (var a in liste)
             {
@@ -2885,10 +2904,10 @@ namespace Technoscope
                 y.Text = y.AccessibleName;
                 ipucu.SetToolTip(y, yildizli ? Dil.T("Sık kullanılanlardan çıkar", "Remove from favourites", "Aus Favoriten entfernen") : Dil.T("Sık kullanılanlara ekle", "Add to favourites", "Zu Favoriten hinzufügen"));
                 y.Click += (o, e) => { var f = Favoriler(); if (!f.Remove(arac.Id)) f.Add(arac.Id); Ayar.Koy("fav", string.Join("\n", f)); Degisti(); };
-                kart.Controls.Add(y);
+                if (!a.Kendi) kart.Controls.Add(y); // kendi komutu zaten Sık Kullanılan'dadır
                 if (a.Kendi)
                 {
-                    var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 60, 6), AccessibleName = Dil.T("Sil: ", "Delete: ", "Löschen: ") + a.Ad };
+                    var sil = new MiniDugme { Simge = char.ConvertFromUtf32(0xE74D), Location = new Point(Kart.G - 32, 6), AccessibleName = Dil.T("Sil: ", "Delete: ", "Löschen: ") + a.Ad };
                     sil.Text = sil.AccessibleName;
                     ipucu.SetToolTip(sil, Dil.T("Listeden sil", "Remove from the list", "Aus der Liste löschen"));
                     sil.Click += (o, e) => KomutSil(arac);
@@ -3010,17 +3029,17 @@ namespace Technoscope
                     Text = Dil.T("Buradakiler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
                                  "These appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
                                  "Diese Einträge stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
-                    Location = new Point(14, 48 + (n + sutun - 1) / sutun * (Kart.Yk + 8) + 6), AutoSize = true, MaximumSize = new Size(sutun * (Kart.G + 10) - 10, 0), ForeColor = Tema.IkincilAcik, UseMnemonic = false
+                    Location = new Point(14, 48 + kaydir + (n + sutun - 1) / sutun * (Kart.Yk + 8) + 6), AutoSize = true, MaximumSize = new Size(sutun * (Kart.G + 10) - 10, 0), ForeColor = Tema.IkincilAcik, UseMnemonic = false
                 });
             }
-            if (s == "kendi")
+            if (s == "fav")
             {
                 var ekle = new Kart(0xE710, Dil.T("Komut ekle", "Add command", "Befehl hinzufügen"), Dil.T("Kendi programınız ya da komutunuz", "Your own program or command", "Eigenes Programm oder Befehl")) { Location = yer() };
                 ekle.Click += (o, e) => { using (var f = new KomutForm()) if (f.ShowDialog(this) == DialogResult.OK) { KomutEkle(f.Ad, f.Komut); Degisti(); } };
                 p.Controls.Add(ekle);
             }
-            if (s == "fav" && n == 0)
-                p.Controls.Add(new Label { Text = Dil.T("Henüz yıldızlı yok. Bir düğmenin köşesindeki yıldıza tıklayın, burada görünsün.", "Nothing starred yet. Click the star in the corner of a button and it appears here.", "Noch nichts markiert. Klicken Sie auf den Stern in der Ecke eines Knopfes, dann erscheint er hier."), Location = new Point(14, 52), Size = new Size(670, 48), ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 10f) });
+            if (s == "fav" && n == 1)
+                p.Controls.Add(new Label { Text = Dil.T("Henüz yıldızlı yok. Bir düğmenin köşesindeki yıldıza tıklayın, burada görünsün.", "Nothing starred yet. Click the star in the corner of a button and it appears here.", "Noch nichts markiert. Klicken Sie auf den Stern in der Ecke eines Knopfes, dann erscheint er hier."), Location = new Point(14, 52 + Kart.Yk + 8), Size = new Size(670, 48), ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 10f) });
             p.Height = Math.Max(110, 48 + kaydir + (n + sutun - 1) / sutun * (Kart.Yk + 8) + (s == "klasor" ? 130 : s == "gizle" || s == "yeni" ? 150 : 4));
             return p;
         }

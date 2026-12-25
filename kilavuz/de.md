@@ -76,6 +76,8 @@ Task-Manager, Ressourcenmonitor, Programme deinstallieren, Systemeigenschaften, 
 
 ## Rechtsklick-Menü {#klasor}
 
+Die Knöpfe **Von mir**, **Sichtbar** und **Liste "Neu"** oben sind die drei Teile dieses Reiters.
+
 Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü des Desktops.
 
 1. **Ordner hinzufügen** oder **Datei / Programm** drücken und auswählen.
@@ -87,7 +89,7 @@ Legt häufig geöffnete Ordner, Dateien und Programme in das Rechtsklick-Menü d
 - Das Papierkorb-Symbol entfernt nur den Menüeintrag, gelöscht wird nichts.
 - Höchstens 16 Einträge.
 
-## Im Rechtsklick sichtbar {#gizle}
+## Rechtsklick-Menü: Sichtbar {#gizle}
 
 Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt haben. Ein Klick blendet aus, ein weiterer wieder ein.
 
@@ -98,13 +100,13 @@ Zeigt die Einträge, die Programme ins Rechtsklick-Menü des Desktops gesetzt ha
 - Bei Add-on-Einträgen (Grafikkarte, Packprogramme usw.) **Desktop neu laden** drücken. Sie verschwinden auch aus dem Rechtsklick-Menü von Dateien.
 - Eigene Zeilen von Windows wie Ansicht, Sortieren, Aktualisieren und Einfügen lassen sich nicht entfernen.
 
-## Die Liste "Neu" {#yeni}
+## Rechtsklick-Menü: Liste "Neu" {#yeni}
 
 Die Typen unter **Neu** beim Rechtsklick auf den Desktop. Ein Klick auf die Karte blendet aus (sie rutscht nach **Ausgeblendet**), ein weiterer holt sie zurück. Die Vorschau rechts zeigt das Untermenü **Neu**. Für die meisten Zeilen fragt Windows nach Administratorrechten. Ändert sich das Menü nicht sofort, **Desktop neu laden** drücken. **Ordner** und **Verknüpfung** lassen sich nicht entfernen. Mit **Typ hinzufügen** legen Sie eigene an: Endung eingeben, optional eine Vorlage wählen, neue Dateien sind dann Kopien davon. Der Papierkorb auf der Karte löscht selbst Hinzugefügtes. Mit dem Stift vergeben Sie einen eigenen Namen (auch auf Ordner- und Dateikarten). Er erscheint dann auch in der Spalte "Typ" des Explorers.
 
-## Meine Befehle {#kendi}
+## Eigene Befehle {#kendi}
 
-Auf **Befehl hinzufügen** klicken, Namen und Befehl eingeben. Der Befehl ist derselbe wie im Fenster Win + R: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Das Papierkorbsymbol entfernt den Befehl aus der Liste; das Programm selbst bleibt unberührt.
+Im Reiter **Favoriten**: Auf **Befehl hinzufügen** klicken, Namen und Befehl eingeben. Der Befehl ist derselbe wie im Fenster Win + R: ein Programm (`notepad`), ein Datei- oder Ordnerpfad oder eine Webadresse. Das Papierkorbsymbol entfernt den Befehl aus der Liste; das Programm selbst bleibt unberührt.
 
 ## Sprache und Design {#ayarlar}
 

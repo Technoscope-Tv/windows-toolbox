@@ -76,6 +76,8 @@ Task Manager, Resource Monitor, uninstalling programs, system properties, startu
 
 ## Right-click Menu {#klasor}
 
+The **Added by me**, **Shown** and **"New" list** buttons at the top are the three parts of this tab.
+
 Puts the folders, files and programs you open often into the desktop right-click menu.
 
 1. Press **Add folder** or **Add file / program** and choose.
@@ -87,7 +89,7 @@ Puts the folders, files and programs you open often into the desktop right-click
 - The bin icon only removes the item from the menu; nothing is deleted.
 - Up to 16 items.
 
-## Shown in Right-click {#gizle}
+## Right-click Menu: Shown {#gizle}
 
 Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
 
@@ -98,13 +100,13 @@ Lists the entries programs added to the desktop right-click menu. Click a card t
 - For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
 - Windows' own lines such as View, Sort by, Refresh and Paste cannot be removed.
 
-## The "New" List {#yeni}
+## Right-click Menu: "New" list {#yeni}
 
 The types under **New** when you right-click the desktop. Click a card to hide it (it moves to **Hidden** below), click again to bring it back. The preview on the right shows the **New** submenu. Windows asks for administrator permission for most lines. If the menu does not change at once, press **Refresh the desktop**. **Folder** and **Shortcut** cannot be removed. With **Add type** you put in your own: type the extension and optionally pick a template file, new files are then copies of it. The bin on a card deletes a type you added. The pencil gives an entry your own name (on folder and file cards too). Explorer's "Type" column then shows that name as well.
 
-## My Commands {#kendi}
+## Your own commands {#kendi}
 
-Click **Add command** and enter a name and a command. The command is the same as you would type in the Win + R window: a program (`notepad`), the path of a file or folder, or a web address. The bin icon removes the command from the list; the program itself is not touched.
+On the **Favourites** tab: Click **Add command** and enter a name and a command. The command is the same as you would type in the Win + R window: a program (`notepad`), the path of a file or folder, or a web address. The bin icon removes the command from the list; the program itself is not touched.
 
 ## Language and theme {#ayarlar}
 
