@@ -21,14 +21,15 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml;
 
 [assembly: AssemblyTitle("Technoscope Windows Kokpit")]
 [assembly: AssemblyProduct("Technoscope Windows Kokpit")]
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.9.0.0")]
-[assembly: AssemblyFileVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyFileVersion("1.10.0.0")]
 
 namespace Technoscope
 {
@@ -432,7 +433,46 @@ namespace Technoscope
                     else ad = Taninan(n) ?? ad;
                     ekle(ad, Var(cu, Engelli, clsid), true, clsid);
                 }
+            // Mağaza tipi paketlerin eklentileri (Windows 11'de "Code ile aç", "Terminalde aç" gibi) shell anahtarlarında görünmez
+            foreach (var paket in AltAdlar(cu, Paketler))
+                try
+                {
+                    string klasor = Deger(cu, Paketler + @"\" + paket, "PackageRootFolder");
+                    if (klasor == null) continue;
+                    string dosya = Path.Combine(klasor, "AppxManifest.xml");
+                    if (!File.Exists(dosya)) continue;
+                    var clsidler = PaketEklentileri(File.ReadAllText(dosya));
+                    if (clsidler.Count == 0) continue;
+                    var ad = Duzelt(Deger(cu, Paketler + @"\" + paket, "DisplayName")) ?? paket.Split('_')[0];
+                    foreach (var clsid in clsidler)
+                        if (!Var(lm, Engelli, clsid)) ekle(ad, Var(cu, Engelli, clsid), true, clsid);
+                }
+                catch { } // okunamayan paket listelenmez
             return l.OrderBy(o => o.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        const string Paketler = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+
+        // Paketin bildiriminde masaüstü / klasör boşluğuna eklenen komutların CLSID'leri
+        public static List<string> PaketEklentileri(string xml)
+        {
+            var l = new List<string>();
+            if (xml.IndexOf("FileExplorerContextMenus", StringComparison.OrdinalIgnoreCase) < 0) return l;
+            var d = new XmlDocument { XmlResolver = null };
+            d.LoadXml(xml);
+            foreach (XmlElement tur in d.SelectNodes("//*[local-name()='ItemType']"))
+            {
+                string t = tur.GetAttribute("Type");
+                if (!t.Equals(@"Directory\Background", StringComparison.OrdinalIgnoreCase) && !t.Equals("DesktopBackground", StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (XmlElement v in tur.SelectNodes("*[local-name()='Verb']"))
+                {
+                    Guid g;
+                    if (!Guid.TryParse(v.GetAttribute("Clsid"), out g)) continue;
+                    string c = g.ToString("B").ToUpperInvariant();
+                    if (!l.Contains(c)) l.Add(c);
+                }
+            }
+            return l;
         }
 
         public static void Gizle(MenuOgesi o, bool gizle, Microsoft.Win32.RegistryKey cu = null)
@@ -1551,6 +1591,38 @@ namespace Technoscope
                 }
                 finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
 
+                // Paket eklentileri ("Code ile aç" gibi)
+                string paketKlasoru = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(paketKlasoru);
+                    File.WriteAllText(Path.Combine(paketKlasoru, "AppxManifest.xml"), "<Package xmlns:desktop4=\"a\" xmlns:desktop5=\"b\"><desktop4:Extension><desktop4:FileExplorerContextMenus>" +
+                        "<desktop5:ItemType Type=\"Directory\\Background\"><desktop5:Verb Id=\"x\" Clsid=\"11111111-2222-3333-4444-555555555555\"/></desktop5:ItemType>" +
+                        "<desktop4:ItemType Type=\"*\"><desktop4:Verb Id=\"y\" Clsid=\"99999999-2222-3333-4444-555555555555\"/></desktop4:ItemType></desktop4:FileExplorerContextMenus></desktop4:Extension></Package>");
+                    using (var lm = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\lm"))
+                    using (var cu = hkcu.CreateSubKey(@"Software\Technoscope\ToolboxTest\cu"))
+                    {
+                        using (var x = cu.CreateSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\Deneme.Kod_1.0"))
+                        { x.SetValue("PackageRootFolder", paketKlasoru); x.SetValue("DisplayName", "Deneme Kod"); }
+                        var l1 = SagTik.Oku(lm, cu);
+                        k(l1.Count == 1 && l1[0].Ad == "Deneme Kod" && l1[0].Eklenti && l1[0].Hedefler.Count == 1, "paket eklentisi listeleniyor");
+                        SagTik.Gizle(l1[0], true, cu);
+                        k(SagTik.Oku(lm, cu)[0].Gizli, "paket eklentisi gizleniyor");
+                    }
+                }
+                finally { try { Directory.Delete(paketKlasoru, true); } catch { } hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
+
+                // Büyütülünce yerleşim
+                k(AnaForm.Sutun(722) == 2 && AnaForm.Sutun(1100) == 3 && AnaForm.Sutun(1600) == 4, "kart sütunları");
+                using (var form = new AnaForm())
+                {
+                    form.Show();
+                    Application.DoEvents();
+                    form.Yerlestir(new Size(form.ClientSize.Width * 2, form.ClientSize.Height + 200));
+                    k(form.SutunSayisi >= 4 && form.FormBorderStyle == FormBorderStyle.Sizable && form.MaximizeBox, "pencere büyüyor, kartlar " + form.SutunSayisi + " sütun");
+                    form.Close();
+                }
+
                 // "Yeni" listesi: sahte anahtarlarda gizle ve geri aç
                 try
                 {
@@ -1847,14 +1919,59 @@ namespace Technoscope
         string secili;
         bool temizleniyor, olceklendi;
 
-        protected override void OnLoad(EventArgs e) { Tema.Uygula(this); NavBoya(); base.OnLoad(e); olceklendi = true; }
+        float olcek = 1f;
+        public int SutunSayisi = 2;
+        readonly List<KeyValuePair<Control, int>> sagdakiler = new List<KeyValuePair<Control, int>>();
+        Control surumYazisi;
+
+        protected override void OnLoad(EventArgs e)
+        {
+            Tema.Uygula(this); NavBoya(); base.OnLoad(e);
+            using (var g = CreateGraphics()) olcek = g.DpiX / 96f;
+            foreach (Control c in header.Controls) if (c.Left > 700 * olcek) sagdakiler.Add(new KeyValuePair<Control, int>(c, header.Width - c.Left));
+            MinimumSize = Size; // küçültülünce hiçbir şey kesilmesin
+            olceklendi = true;
+            KayitliBoyutaGetir();
+        }
+
+        void KayitliBoyutaGetir()
+        {
+            string b = Ayar.Al("boyut", "");
+            if (b == "max") { WindowState = FormWindowState.Maximized; return; }
+            var p = b.Split(',');
+            int w, h;
+            if (p.Length == 2 && int.TryParse(p[0], out w) && int.TryParse(p[1], out h)) ClientSize = new Size(Math.Max(w, ClientSize.Width), Math.Max(h, ClientSize.Height));
+        }
+
+        public static int Sutun(double genislik) { return Math.Max(2, (int)((genislik - 14) / (Kart.G + 10))); }
+
+        public void Yerlestir(Size alan)
+        {
+            Func<int, int> o = x => (int)Math.Round(x * olcek);
+            header.Width = alan.Width;
+            foreach (var s in sagdakiler) s.Key.Left = header.Width - s.Value;
+            nav.Height = alan.Height - o(176);
+            surumYazisi.Top = nav.Height - o(28);
+            icerik.Size = new Size(alan.Width - icerik.Left - o(12), alan.Height - o(176));
+            lblAltDurum.SetBounds(lblAltDurum.Left, alan.Height - o(34), alan.Width - o(32), lblAltDurum.Height);
+            int n = Sutun((icerik.Width - 2) / olcek);
+            if (n == SutunSayisi) return;
+            SutunSayisi = n;
+            if (secili != null) Goster(secili);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (olceklendi && WindowState != FormWindowState.Minimized) Yerlestir(ClientSize);
+        }
 
         public AnaForm()
         {
             string surum = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
             Text = Baslik + " v" + surum;
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
             else StartPosition = FormStartPosition.CenterScreen;
             BackColor = Tema.Zemin;
@@ -1932,7 +2049,8 @@ namespace Technoscope
             dugme("manual", "📖  " + Dil.T("Kılavuz", "Manual", "Handbuch"));
             dugme("kisayol", "📌  " + Dil.T("Masaüstüne kısayol", "Desktop shortcut", "Desktop-Verknüpfung"));
             dugme("guncelle", "🔄  " + Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"));
-            nav.Controls.Add(new Label { Text = "technoscope · v" + surum, Location = new Point(12, 510), AutoSize = true, ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 8.5f) });
+            surumYazisi = new Label { Text = "technoscope · v" + surum, Location = new Point(12, 510), AutoSize = true, ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 8.5f) };
+            nav.Controls.Add(surumYazisi);
 
             // ---- İçerik ----
             icerik = new Panel { Location = new Point(244, 130), Size = new Size(724, 538), BorderStyle = BorderStyle.FixedSingle, AutoScroll = true };
@@ -1941,7 +2059,12 @@ namespace Technoscope
             lblAltDurum = new Label { Location = new Point(16, 680), Size = new Size(948, 22), ForeColor = Tema.IkincilAcik, UseMnemonic = false, AutoEllipsis = true };
             Controls.Add(lblAltDurum);
 
-            FormClosing += (o, e) => Ayar.Kaydet(AyarDosyasi);
+            FormClosing += (o, e) =>
+            {
+                if (WindowState != FormWindowState.Minimized)
+                    Ayar.Koy("boyut", WindowState == FormWindowState.Maximized ? "max" : (int)(ClientSize.Width) + "," + ClientSize.Height);
+                Ayar.Kaydet(AyarDosyasi);
+            };
 
             string son = Ayar.Al("son", "ses");
             Sec(TumSekmeler.Contains(son) ? son : "ses");
@@ -2108,7 +2231,8 @@ namespace Technoscope
         // ---------- Sekmeler ----------
         Panel Kur(string s)
         {
-            var p = new Panel { Location = new Point(0, 0), Width = 700 };
+            int sutun = SutunSayisi;
+            var p = new Panel { Location = new Point(0, 0), Width = 14 + sutun * (Kart.G + 10) };
             p.Controls.Add(new Label { Text = Araclar.SekmeAdi(s).Replace("★  ", ""), Location = new Point(11, 12), AutoSize = true, UseMnemonic = false, Font = new Font("Segoe UI Semibold", 12f) });
             var fav = Favoriler();
             var kendi = KendiKomutlar();
@@ -2116,7 +2240,7 @@ namespace Technoscope
             var liste = s == "fav" ? fav.Select(f => hepsi.FirstOrDefault(a => a.Id == f)).Where(a => a != null).ToList() : s == "kendi" ? kendi : Araclar.Liste.Where(a => a.Sekme == s).ToList();
             int n = 0;
             int kaydir = 0; // ikinci bölümün başlığı için boşluk
-            Func<Point> yer = () => { var q = new Point(14 + (n % 2) * (Kart.G + 10), 48 + kaydir + (n / 2) * (Kart.Yk + 8)); n++; return q; };
+            Func<Point> yer = () => { var q = new Point(14 + (n % sutun) * (Kart.G + 10), 48 + kaydir + (n / sutun) * (Kart.Yk + 8)); n++; return q; };
             foreach (var a in liste)
             {
                 var arac = a;
@@ -2154,8 +2278,8 @@ namespace Technoscope
                 var yenile = new Kart(0xE72C, Dil.T("Masaüstünü yenile", "Refresh the desktop", "Desktop neu laden"), Dil.T("Eklenti değişiklikleri için", "Needed for add-on changes", "Nötig nach Add-on-Änderungen")) { Location = yer() };
                 yenile.Click += (o, e) => Bas(Araclar.Liste.First(x => x.Id == "masaustu"));
                 p.Controls.Add(yenile);
-                n += n % 2;
-                p.Controls.Add(new Label { Text = Dil.T("\"Yeni\" listesi", "The \"New\" list", "Die Liste \"Neu\""), Location = new Point(11, 48 + n / 2 * (Kart.Yk + 8) + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
+                n += (sutun - n % sutun) % sutun;
+                p.Controls.Add(new Label { Text = Dil.T("\"Yeni\" listesi", "The \"New\" list", "Die Liste \"Neu\""), Location = new Point(11, 48 + n / sutun * (Kart.Yk + 8) + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 12f) });
                 kaydir = 40;
                 foreach (var yo in YeniMenu.Oku())
                 {
@@ -2171,7 +2295,7 @@ namespace Technoscope
                     Text = Dil.T("Gizlemek hiçbir programı silmez; istediğiniz an geri açarsınız. Görünüm, Sırala, Yenile ve Yapıştır Windows'un kendisinindir, kaldırılamaz.\nBir program eklentisini gizlemek onu dosyaların sağ tık menüsünden de kaldırır.",
                                  "Hiding removes no program and can be undone at any time. View, Sort by, Refresh and Paste belong to Windows and cannot be removed.\nHiding a program add-on also removes it from the right-click menu of files.",
                                  "Ausblenden löscht kein Programm und lässt sich jederzeit zurücknehmen. Ansicht, Sortieren, Aktualisieren und Einfügen gehören zu Windows.\nEin ausgeblendetes Add-on verschwindet auch aus dem Rechtsklick-Menü von Dateien."),
-                    Location = new Point(14, 48 + kaydir + (n + 1) / 2 * (Kart.Yk + 8) + 6), Size = new Size(672, 80), ForeColor = Tema.IkincilAcik, UseMnemonic = false
+                    Location = new Point(14, 48 + kaydir + (n + sutun - 1) / sutun * (Kart.Yk + 8) + 6), Size = new Size(672, 80), ForeColor = Tema.IkincilAcik, UseMnemonic = false
                 });
             }
             if (s == "klasor")
@@ -2210,7 +2334,7 @@ namespace Technoscope
                     Text = Dil.T("Buradakiler, masaüstünde sağ tıklayınca menüde iki çizgi arasında çıkar. Program kapalıyken de çalışır.\nWindows 11'de: sağ tık, \"Diğer seçenekleri göster\" (ya da Shift + sağ tık).",
                                  "These appear between two lines when you right-click the desktop. It works with this program closed.\nOn Windows 11: right-click, \"Show more options\" (or Shift + right-click).",
                                  "Diese Einträge stehen beim Rechtsklick auf den Desktop zwischen zwei Linien, auch ohne laufendes Programm.\nWindows 11: Rechtsklick, \"Weitere Optionen anzeigen\" (oder Umschalt + Rechtsklick)."),
-                    Location = new Point(14, 48 + (n + 1) / 2 * (Kart.Yk + 8) + 6), Size = new Size(672, 64), ForeColor = Tema.IkincilAcik, UseMnemonic = false
+                    Location = new Point(14, 48 + (n + sutun - 1) / sutun * (Kart.Yk + 8) + 6), Size = new Size(672, 64), ForeColor = Tema.IkincilAcik, UseMnemonic = false
                 });
             }
             if (s == "kendi")
@@ -2221,7 +2345,7 @@ namespace Technoscope
             }
             if (s == "fav" && n == 0)
                 p.Controls.Add(new Label { Text = Dil.T("Henüz yıldızlı yok. Bir düğmenin köşesindeki yıldıza tıklayın, burada görünsün.", "Nothing starred yet. Click the star in the corner of a button and it appears here.", "Noch nichts markiert. Klicken Sie auf den Stern in der Ecke eines Knopfes, dann erscheint er hier."), Location = new Point(14, 52), Size = new Size(670, 48), ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 10f) });
-            p.Height = Math.Max(110, 48 + kaydir + (n + 1) / 2 * (Kart.Yk + 8) + (s == "klasor" ? 74 : s == "gizle" ? 92 : 4));
+            p.Height = Math.Max(110, 48 + kaydir + (n + sutun - 1) / sutun * (Kart.Yk + 8) + (s == "klasor" ? 74 : s == "gizle" ? 92 : 4));
             return p;
         }
 

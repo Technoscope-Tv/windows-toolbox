@@ -9,6 +9,8 @@ Windows'un menülerin arkasında kalan ayar pencerelerini tek tıkla açar. **On
 - Onarım düğmeleri (Geri Dönüşüm Kutusu dışında) önce ne yapacağını yazar ve sorar.
 - Başlıktaki **?** düğmesi ya da **F1** bu kılavuzu açık olan sekmenin bölümünde açar.
 
+Pencereyi kenarından çekerek büyütebilir ya da ekranı kaplatabilirsiniz; kartlar yana dizilir ve boyut hatırlanır.
+
 ## Kurulum {#kurulum}
 
 1. GitHub'daki **Releases** sayfasından son `Technoscope_Windows_Kokpit_vX.Y.zip` dosyasını indirin.

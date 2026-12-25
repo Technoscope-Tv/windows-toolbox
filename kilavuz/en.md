@@ -9,6 +9,8 @@ Opens the Windows settings windows that hide behind menus with one click. The **
 - The Repair buttons (except the Recycle Bin) first say what they will do and ask.
 - The **?** button in the header or **F1** opens this manual at the section of the current tab.
 
+Drag the window edge to enlarge it or maximise it; the cards spread sideways and the size is remembered.
+
 ## Installation {#kurulum}
 
 1. Download the latest `Technoscope_Windows_Kokpit_vX.Y.zip` from the **Releases** page on GitHub.

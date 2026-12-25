@@ -9,6 +9,8 @@ Windows 10 und 11 · by Kamil Özgen · Technoscope
 - Die Reparatur-Knöpfe (außer Papierkorb) sagen zuerst, was sie tun, und fragen nach.
 - Der Knopf **?** in der Kopfzeile oder **F1** öffnet dieses Handbuch beim aktuellen Reiter.
 
+Das Fenster lässt sich am Rand vergrößern oder maximieren; die Karten ordnen sich nebeneinander und die Größe wird gemerkt.
+
 ## Installation {#kurulum}
 
 1. Die neueste Datei `Technoscope_Windows_Kokpit_vX.Y.zip` von der **Releases**-Seite auf GitHub herunterladen.
