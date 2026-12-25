@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.14.0.0")]
-[assembly: AssemblyFileVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: AssemblyFileVersion("1.15.0.0")]
 
 namespace Technoscope
 {
@@ -791,6 +791,7 @@ namespace Technoscope
                 bool kalsin = o.Gizli || o.Paket || (o.Eklenti
                     ? o.Hedefler.Contains("{D969A300-E7FF-11D0-A93B-00A0C90F2719}") || o.Ekler != "" || o.Hedefler.Any(h => !r.Eklentiler.ContainsKey(h) || menude(h))
                     : o.Hedefler.Any(h => menude(h.Substring(h.LastIndexOf('\\') + 1))) || r.Menu.Any(s => string.Equals(s.Yazi, o.Ad, StringComparison.CurrentCultureIgnoreCase)));
+                if (o.Hedefler.Contains("{D969A300-E7FF-11D0-A93B-00A0C90F2719}")) o.Ekler = ""; // "Yeni"nin adı zaten belli
                 if (kalsin) l.Add(o);
             }
             return l;
@@ -2568,7 +2569,7 @@ namespace Technoscope
         {
             bool onizlemeli = s == "klasor" || s == "gizle";
             int sutun = onizlemeli ? Math.Max(1, SutunSayisi - 1) : SutunSayisi; // sağda ön izlemeye yer
-            var p = new Panel { Location = new Point(0, 0), Width = 14 + sutun * (Kart.G + 10) };
+            var p = new Panel { Location = new Point(0, 0), Width = (onizlemeli ? 8 : 14) + sutun * (Kart.G + 10) };
             p.Controls.Add(new Label { Text = Araclar.SekmeAdi(s).Replace("★  ", ""), Location = new Point(11, 12), AutoSize = true, UseMnemonic = false, Font = new Font("Segoe UI Semibold", 12f) });
             var fav = Favoriler();
             var kendi = KendiKomutlar();
