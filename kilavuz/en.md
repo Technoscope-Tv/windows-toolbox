@@ -89,6 +89,7 @@ Puts the folders, files and programs you open often into the desktop right-click
 
 Lists the entries programs added to the desktop right-click menu. Click a card to hide it, click again to bring it back.
 
+- Below it is **The "New" list**: hide or show each type under right-click, **New**. Most need administrator permission; then press **Refresh the desktop**.
 - No program is removed; entries are hidden for your user only.
 - For add-on entries (graphics card, archive tools and so on) press **Refresh the desktop**. They also leave the right-click menu of files.
 - Windows' own lines such as View, Sort by, Refresh and Paste cannot be removed.

@@ -89,6 +89,7 @@ Sık açtığınız klasörleri, dosyaları ve programları masaüstünün sağ 
 
 Programların masaüstü sağ tık menüsüne eklediği girdileri listeler. Karta tıklayınca gizlenir, yeniden tıklayınca geri gelir.
 
+- Aynı sekmenin altında **"Yeni" listesi** vardır: masaüstünde sağ tık, **Yeni** altında çıkan türleri tek tek gizleyip açarsınız. Çoğu için Windows yönetici izni sorar; sonra **Masaüstünü yenile**'ye basın.
 - Hiçbir program silinmez; yalnız sizin kullanıcınız için gizlenir.
 - **Eklenti** türü girdiler (ekran kartı, arşiv programı gibi) için **Masaüstünü yenile**'ye basın. Bunlar dosyaların sağ tık menüsünden de kalkar.
 - Görünüm, Sırala, Yenile, Yapıştır gibi Windows'un kendi satırları kaldırılamaz.
