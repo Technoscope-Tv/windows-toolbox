@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("1.23.0.0")]
-[assembly: AssemblyFileVersion("1.23.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace Technoscope
 {
@@ -1113,9 +1113,9 @@ namespace Technoscope
     static class Kisayol
     {
         public static string Yol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ad + ".lnk"); } }
-        public const string Ad = "Windows Kokpit"; // masaüstünde iki satıra sığar
+        public const string Ad = "Kokpit"; // pencere ve masaüstü kısayolunun kısa adı
         // Önceki sürümlerin kısayol adları
-        static IEnumerable<string> EskiYollar { get { return new[] { "Technoscope Windows Toolbox.lnk", "Technoscope Win Toolbox.lnk", "Windows Toolbox.lnk" }.Select(a => Path.Combine(Path.GetDirectoryName(Yol), a)); } }
+        static IEnumerable<string> EskiYollar { get { return new[] { "Windows Kokpit.lnk", "Technoscope Windows Toolbox.lnk", "Technoscope Win Toolbox.lnk", "Windows Toolbox.lnk" }.Select(a => Path.Combine(Path.GetDirectoryName(Yol), a)); } }
 
         static object Ac(string lnk, out Type tur)
         {
@@ -2081,7 +2081,8 @@ namespace Technoscope
                 finally { hkcu.DeleteSubKeyTree(@"Software\Technoscope\ToolboxTest", false); }
 
                 // Kısayol adı masaüstünde iki satır: "Windows" / "Kokpit"
-                k(Kisayol.Ad == "Windows Kokpit", "kısayol adı");
+                k(Kisayol.Ad == "Kokpit", "kısayol adı");
+                using (var f_ = new AnaForm()) k(f_.Text == "Kokpit", "pencere adı yalnız kısa ad");
 
                 string lnk = Path.Combine(Path.GetTempPath(), "technoscope-toolbox-test-" + Guid.NewGuid().ToString("N") + ".lnk");
                 try
@@ -2518,7 +2519,7 @@ namespace Technoscope
         public AnaForm()
         {
             string surum = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
-            Text = Baslik + " v" + surum;
+            Text = Kisayol.Ad; // görev çubuğu, üst çubuk, Alt+Tab: yalnız kısa ad
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
             if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
@@ -2597,6 +2598,7 @@ namespace Technoscope
             y += 10;
             dugme("manual", "📖  " + Dil.T("Kılavuz", "Manual", "Handbuch"));
             dugme("kisayol", "📌  " + Dil.T("Masaüstüne kısayol", "Desktop shortcut", "Desktop-Verknüpfung"));
+            ipucu.SetToolTip(navDugmeleri["kisayol"], Dil.T("Masaüstüne Kokpit adlı kısayol koyar", "Puts a shortcut named Kokpit on the desktop", "Legt eine Verknüpfung namens Kokpit auf den Desktop"));
             surumYazisi = new Label { Text = "technoscope · v" + surum, Location = new Point(12, 510), AutoSize = true, ForeColor = Tema.IkincilAcik, Font = new Font("Segoe UI", 8.5f) };
             nav.Controls.Add(surumYazisi);
 
@@ -2662,7 +2664,7 @@ namespace Technoscope
             {
                 Kisayol.Olustur(Application.ExecutablePath, Kisayol.Yol);
                 Kisayol.EskiAdiSil();
-                Durum(Dil.T("Masaüstüne kısayol oluşturuldu.", "A shortcut was created on the desktop.", "Verknüpfung auf dem Desktop erstellt."));
+                Durum(Dil.T("Masaüstüne Kokpit kısayolu oluşturuldu.", "The Kokpit shortcut was created on the desktop.", "Die Verknüpfung Kokpit wurde auf dem Desktop erstellt."));
             }
             catch (Exception e) { Durum(Dil.T("Kısayol oluşturulamadı: ", "The shortcut could not be created: ", "Verknüpfung konnte nicht erstellt werden: ") + e.Message); }
         }

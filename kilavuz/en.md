@@ -130,7 +130,7 @@ At start the program checks the internet once for a new version. Without interne
 - The program asks first. If you click **Yes** it downloads the new version into the same folder, opens it and deletes the old exe.
 - It never installs anything by itself. Your settings are kept.
 - **Check for updates** at the top looks whenever you like and tells you the result.
-- **Desktop shortcut** on the left creates a shortcut to the program; after an update it moves to the new version by itself.
+- **Desktop shortcut** on the left puts a shortcut named **Kokpit** on the desktop; after an update it moves to the new version by itself.
 
 ## Contact {#iletisim}
 

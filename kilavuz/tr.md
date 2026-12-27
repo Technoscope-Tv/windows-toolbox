@@ -130,7 +130,7 @@ Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. 
 - Bağlantıya basınca program onay ister. **Evet** derseniz yeni sürümü indirir, aynı klasöre koyar, açar ve eski exe'yi siler.
 - Program kendiliğinden hiçbir şey kurmaz. Ayarlarınız korunur.
 - Üstteki **Güncellemeleri denetle** düğmesi istediğiniz an bakar ve sonucu söyler.
-- Soldaki **Masaüstüne kısayol** düğmesi programın kısayolunu oluşturur; güncellemeden sonra kısayol yeni sürüme kendiliğinden geçer.
+- Soldaki **Masaüstüne kısayol** düğmesi masaüstüne **Kokpit** adlı kısayolu koyar; güncellemeden sonra kısayol yeni sürüme kendiliğinden geçer.
 
 ## İletişim {#iletisim}
 
