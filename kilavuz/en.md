@@ -122,6 +122,14 @@ On the **Favourites** tab press **Add command** and type a name and a command. T
 - **Language:** Türkçe, English or Deutsch from the list in the header.
 - **Theme:** the ☾ / ☀ button in the header switches between dark and light. The first start follows the Windows theme.
 
+## Running next to the clock {#tepsi}
+
+The three boxes at the bottom of the window:
+
+- **Close button keeps it running next to the clock:** the window hides and a **Kokpit** icon stays next to the clock. Click it to bring the window back; right-click for **Open** and **Exit**. The shortcut brings back the same window.
+- **Start with Windows:** the program opens when Windows starts.
+- **At Windows start, stay next to the clock:** at Windows start the program opens hidden. Works while **Start with Windows** is ticked.
+
 ## Updates {#guncelleme}
 
 At start the program checks the internet once for a new version. Without internet it shows nothing.

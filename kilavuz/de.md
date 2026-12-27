@@ -122,6 +122,14 @@ Im Reiter **Favoriten** auf **Befehl hinzufügen** drücken, Name und Befehl ein
 - **Sprache:** Türkçe, English oder Deutsch in der Liste der Kopfzeile.
 - **Design:** der Knopf ☾ / ☀ wechselt zwischen dunkel und hell. Beim ersten Start gilt das Windows-Design.
 
+## Neben der Uhr weiterlaufen {#tepsi}
+
+Die drei Kästchen unten im Fenster:
+
+- **Schließen: neben der Uhr weiterlaufen:** das Fenster wird ausgeblendet, neben der Uhr bleibt das Symbol **Kokpit**. Ein Klick holt das Fenster zurück; Rechtsklick: **Öffnen** und **Beenden**. Auch die Verknüpfung holt dasselbe Fenster.
+- **Mit Windows starten:** das Programm öffnet sich beim Windows-Start.
+- **Beim Windows-Start neben der Uhr starten:** beim Windows-Start läuft es verborgen. Wirkt, wenn **Mit Windows starten** angehakt ist.
+
 ## Aktualisierung {#guncelleme}
 
 Beim Start sucht das Programm einmal im Internet nach einer neuen Version. Ohne Internet zeigt es nichts an.

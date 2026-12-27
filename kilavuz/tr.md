@@ -122,6 +122,14 @@ Masaüstünde sağ tık, **Yeni** altında çıkan türler. Ön izleme **Yeni** 
 - **Dil:** başlıktaki listeden Türkçe, English ya da Deutsch.
 - **Tema:** başlıktaki ☾ / ☀ düğmesi koyu ve açık tema arasında geçiş yapar. İlk açılışta Windows'un temasına uyulur.
 
+## Saatin yanında çalışma {#tepsi}
+
+Pencerenin altındaki üç kutu:
+
+- **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** pencere gizlenir, saatin yanında **Kokpit** simgesi durur. Simgeye tıklayınca pencere geri gelir; sağ tıkta **Programı aç** ve **Çıkış** vardır. Kısayola basmak da aynı pencereyi getirir.
+- **Windows ile başlat:** Windows açılınca program da açılır.
+- **Windows açılışında saatin yanında başlasın:** Windows açarken program gizli başlar. **Windows ile başlat** işaretliyken işler.
+
 ## Güncelleme {#guncelleme}
 
 Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. İnternet yoksa hiçbir şey göstermez.
