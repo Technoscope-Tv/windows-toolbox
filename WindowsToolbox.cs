@@ -28,8 +28,8 @@ using System.Xml;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Windows ayarları ve onarım araçları, tek tıkla")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 
 namespace Technoscope
 {
@@ -1874,7 +1874,7 @@ namespace Technoscope
             Application.SetCompatibleTextRenderingDefault(false);
             Tema.Yukle(AnaForm.AyarDosyasi);
             Ayar.Yukle(AnaForm.AyarDosyasi);
-            // Saatin yanında duran bir Kokpit varsa ikincisi açılmaz, o pencere gelir (güncellemede eski program kapanıyordur)
+            // Açık bir Kokpit varsa ikincisi açılmaz, onun penceresi gelir (güncellemede eski program kapanıyordur)
             int eskiSira = Array.IndexOf(args, "--eskisini-sil");
             if (eskiSira < 0 && AnaForm.TepsidekiniGoster(!args.Contains(WindowsBaslat.Arg))) return 0;
             AnaForm.Acilista = args.Contains(WindowsBaslat.Arg) && Ayar.Al("acilisTepsi", "") == "1";
@@ -2127,9 +2127,12 @@ namespace Technoscope
                     k(!f_.IsDisposed && !f_.Visible && f_.tepsi != null && f_.tepsi.Text == "Kokpit" && f_.tepsi.ContextMenuStrip.Items.Count == 2, "çarpı: saatin yanında çalışıyor");
                     bool bulundu = AnaForm.TepsidekiniGoster(true);
                     for (int i_ = 0; i_ < 40 && !f_.Visible; i_++) { Application.DoEvents(); Thread.Sleep(50); }
-                    k(bulundu && f_.Visible && f_.tepsi == null && !AnaForm.TepsidekiniGoster(false), "ikinci açılış aynı pencereyi getiriyor");
+                    k(bulundu && f_.Visible && f_.tepsi == null && AnaForm.TepsidekiniGoster(false), "ikinci açılış aynı pencereyi getiriyor");
+                    f_.WindowState = FormWindowState.Minimized; AnaForm.TepsidekiniGoster(true);
+                    for (int i_ = 0; i_ < 40 && f_.WindowState == FormWindowState.Minimized; i_++) { Application.DoEvents(); Thread.Sleep(50); }
+                    k(f_.WindowState != FormWindowState.Minimized, "küçültülmüş pencere geri geliyor");
                     f_.chkTepsi.Checked = false; f_.Close(); Application.DoEvents();
-                    k(f_.IsDisposed, "kutu kapalıyken çarpı programı kapatıyor");
+                    k(f_.IsDisposed && !AnaForm.TepsidekiniGoster(false), "kutu kapalıyken çarpı programı kapatıyor");
                     Ayar.Koy("tepsi", "");
                 }
                 var eskiAd_ = WindowsBaslat.Ad; WindowsBaslat.Ad = "Technoscope Kokpit Test";
@@ -2522,6 +2525,7 @@ namespace Technoscope
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            TekKopya();
             if (Opacity == 0) { TepsiyeAl(); Opacity = 1; }
         }
 
@@ -2534,17 +2538,26 @@ namespace Technoscope
             menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
             tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Kisayol.Ad, ContextMenuStrip = menu, Visible = true };
             tepsi.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) AnaGoster(); };
-            // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir
+        }
+
+        // Program açık olduğu sürece: yeniden açılırsa ikinci kopya çıkmaz, bu pencere gelir
+        void TekKopya()
+        {
+            if (goster != null) return;
             goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi);
             gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
             gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
             gosterSaat.Start();
         }
 
-        void TepsiKaldir()
+        void TekKopyaBitir()
         {
             if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
             if (goster != null) { goster.Close(); goster = null; }
+        }
+
+        void TepsiKaldir()
+        {
             if (tepsi == null) return;
             var menu = tepsi.ContextMenuStrip; tepsi.Visible = false; tepsi.Dispose(); tepsi = null;
             if (menu != null && IsHandleCreated && !IsDisposed) BeginInvoke((Action)menu.Dispose); // menü kendi tıklaması bitmeden atılmasın
@@ -2552,14 +2565,17 @@ namespace Technoscope
 
         void AnaGoster()
         {
-            Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Show(); if (WindowState == FormWindowState.Minimized) ShowWindow(Handle, 9 /* SW_RESTORE: ekranı kaplıyorsa öyle döner */);
             Activate(); TepsiKaldir();
         }
 
-        // Saatin yanında duran program varsa true; goster istenmişse onu öne getirir
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int komut);
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int surec);
+
+        // Açık program varsa true; goster istenmişse onu öne getirir
         internal static bool TepsidekiniGoster(bool goster)
         {
-            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi)) { if (goster) h.Set(); return true; } }
+            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi)) { if (goster) { AllowSetForegroundWindow(-1); h.Set(); } return true; } }
             catch { return false; }
         }
 
@@ -2741,7 +2757,7 @@ namespace Technoscope
                 // Yalnız çarpı: güncelleme (ApplicationExitCall), Windows kapanışı ve dil/tema için yeniden açma gerçekten kapatır
                 if (e.CloseReason == CloseReason.UserClosing && chkTepsi.Checked && !cikiliyor && !Program.Yeniden) { e.Cancel = true; TepsiyeAl(); }
             };
-            FormClosed += (o, e) => TepsiKaldir();
+            FormClosed += (o, e) => { TepsiKaldir(); TekKopyaBitir(); };
 
             string son = Ayar.Al("son", "ses");
             Sec(TumSekmeler.Contains(son) ? son : "ses");
